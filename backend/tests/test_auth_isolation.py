@@ -804,6 +804,61 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertIsNone(product['flash_start_at'])
         self.assertIsNone(product['flash_end_at'])
 
+    def test_delivery_rules_are_editable_and_enforced_at_checkout(self):
+        headers = self._paid_admin_headers()
+        create = self.client.post('/admin/delivery-zones', headers=headers, json={
+            'zone_name': '起送测试区', 'center_lng': '116.1', 'center_lat': '39.9',
+            'minimum_order_amount': '20.00', 'delivery_fee': '5.00',
+            'free_delivery_threshold': '30.00',
+        })
+        self.assertEqual(create.status_code, 201, create.get_json())
+        zone_id = create.get_json()['id']
+        zone = db.session.get(DeliveryZone, zone_id)
+        rule = self.client.get('/client/delivery-zones').get_json()['zones'][0]
+        self.assertEqual(rule['minimum_order_amount'], '20.00')
+        self.assertEqual(rule['free_delivery_threshold'], '30.00')
+
+        with patch('client_routes.check_delivery_available', return_value={'available': True, 'zone': zone, 'distance': 100}):
+            checked = self.client.post('/client/delivery/check', json={'lat': '39.9', 'lng': '116.1'})
+            self.assertEqual(checked.get_json()['minimum_order_amount'], '20.00')
+            short = self.client.post('/client/orders', headers=self.a, json={'address_id': self.address_id})
+            self.assertEqual(short.status_code, 400)
+            self.assertIn('还差¥4.00', short.get_json()['message'])
+            self.assertEqual(OrderMaster.query.count(), 1)
+
+            for bad in ('NaN', '-1', '1.001', '100000000'):
+                invalid = self.client.put(f'/admin/delivery-zones/{zone_id}', headers=headers,
+                                          json={'delivery_fee': bad})
+                self.assertEqual(invalid.status_code, 400)
+            self.assertEqual(self.client.put(f'/admin/delivery-zones/{zone_id}', headers=headers,
+                                             json={'free_delivery_threshold': '19.99'}).status_code, 400)
+
+            updated = self.client.put(f'/admin/delivery-zones/{zone_id}', headers=headers,
+                                      json={'minimum_order_amount': '16.00', 'free_delivery_threshold': '20.00'})
+            self.assertEqual(updated.status_code, 200)
+            paid_fee = self.client.post('/client/orders', headers=self.a,
+                                        json={'address_id': self.address_id, 'expected_total_amount': '21.00'})
+            self.assertEqual(paid_fee.status_code, 201, paid_fee.get_json())
+            self.assertEqual(db.session.get(OrderMaster, paid_fee.get_json()['order_sn']).delivery_fee, Decimal('5.00'))
+
+            self.assertEqual(self.client.put(f'/admin/delivery-zones/{zone_id}', headers=headers,
+                                             json={'free_delivery_threshold': '16.00'}).status_code, 200)
+            db.session.add(Cart(user_id=self.a_id, product_id=self.cart.product_id, quantity=2))
+            db.session.commit()
+            stale = self.client.post('/client/orders', headers=self.a,
+                                     json={'address_id': self.address_id, 'expected_total_amount': '21.00'})
+            self.assertEqual(stale.status_code, 409)
+            free = self.client.post('/client/orders', headers=self.a,
+                                    json={'address_id': self.address_id, 'expected_total_amount': '16.00'})
+            self.assertEqual(free.status_code, 201, free.get_json())
+            self.assertEqual(db.session.get(OrderMaster, free.get_json()['order_sn']).delivery_fee, Decimal('0.00'))
+
+        cleared = self.client.put(f'/admin/delivery-zones/{zone_id}', headers=headers,
+                                  json={'free_delivery_threshold': None})
+        self.assertEqual(cleared.status_code, 200)
+        self.assertIsNone(self.client.get(f'/admin/delivery-zones/{zone_id}', headers=headers)
+                          .get_json()['free_delivery_threshold'])
+
     def test_admin_can_cancel_supplier_preparation_during_manual_refund(self):
         headers = self._paid_admin_headers()
         supplier = Supplier(name='取消备货供应商', username='cancel-supplier', password='supplier-password',

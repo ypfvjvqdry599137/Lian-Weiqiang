@@ -26,6 +26,12 @@
     </view>
   </view>
 
+  <view class="delivery-policy-bar" wx:if="{{deliveryPolicy}}">
+    <text>{{deliveryPolicy.minimum_order_amount > 0 ? '商品满¥' + deliveryPolicy.minimum_order_amount + '起送' : '不限起送金额'}}</text>
+    <text>配送费¥{{deliveryPolicy.delivery_fee}}</text>
+    <text wx:if="{{deliveryPolicy.free_delivery_threshold}}">商品满¥{{deliveryPolicy.free_delivery_threshold}}免配送费</text>
+  </view>
+
   <!-- 轮播图 banner -->
   <swiper class="banner" indicator-dots autoplay circular interval="3000">
     <swiper-item>

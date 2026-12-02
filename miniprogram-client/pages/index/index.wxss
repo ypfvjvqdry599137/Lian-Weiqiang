@@ -10,6 +10,16 @@
   color: white;
 }
 
+.delivery-policy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx 22rpx;
+  padding: 16rpx 24rpx;
+  background: #eaf6e9;
+  color: #317b37;
+  font-size: 23rpx;
+}
+
 .address {
   display: flex;
   align-items: center;

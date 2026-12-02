@@ -191,6 +191,8 @@ class DeliveryZone(db.Model):
     center_lat = db.Column(db.Numeric(10, 7), nullable=False, comment='中心点纬度')
     radius = db.Column(db.Integer, default=3000, comment='配送半径(米)')
     delivery_fee = db.Column(db.Numeric(10, 2), default=0.00, comment='配送费')
+    minimum_order_amount = db.Column(db.Numeric(10, 2), nullable=False, default=0.00, server_default='0.00', comment='商品起送金额')
+    free_delivery_threshold = db.Column(db.Numeric(10, 2), nullable=True, comment='商品满额免配送费门槛')
     delivery_time = db.Column(db.String(50), default='30分钟', comment='承诺送达时间')
     merchant_username = db.Column(db.String(50), unique=True, nullable=True, comment='后台登录账号')
     merchant_password = db.Column(db.String(255), nullable=True, comment='后台登录密码')

@@ -184,6 +184,15 @@
   color: #ff5722;
 }
 
+.delivery-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx 20rpx;
+  margin-top: 14rpx;
+  font-size: 23rpx;
+  color: #666;
+}
+
 .range-tip {
   display: flex;
   align-items: center;

@@ -42,7 +42,18 @@
     </view>
     <view class="delivery-fee-row" wx:if="{{deliveryZone}}">
       <text class="fee-label">配送费</text>
-      <text class="fee-value">¥{{deliveryZone.delivery_fee}}</text>
+      <text class="fee-value">{{effectiveDeliveryFee === '0.00' ? '免配送费' : '¥' + effectiveDeliveryFee}}</text>
+    </view>
+    <view class="delivery-rule" wx:if="{{deliveryZone}}">
+      <text>{{deliveryZone.minimum_order_amount > 0 ? '商品满¥' + deliveryZone.minimum_order_amount + '起送' : '无起送金额限制'}}</text>
+      <text>配送费¥{{deliveryZone.delivery_fee}}</text>
+      <text wx:if="{{deliveryZone.free_delivery_threshold}}">商品满¥{{deliveryZone.free_delivery_threshold}}免配送费</text>
+    </view>
+    <view class="range-tip" wx:if="{{deliveryZone && !minimumMet}}">
+      <text class="tip-text">还差¥{{remainingMinimum}}达到起送金额</text>
+    </view>
+    <view class="delivery-rule" wx:if="{{deliveryZone && deliveryZone.free_delivery_threshold && minimumMet && remainingFreeDelivery !== '0.00'}}">
+      <text>再买¥{{remainingFreeDelivery}}免配送费</text>
     </view>
     <!-- 配送范围提示 -->
     <view class="range-tip" wx:if="{{!inRange && selectedAddress && deliveryZone}}">
@@ -102,14 +113,14 @@
         <text class="total-amount">{{finalPrice}}</text>
       </view>
       <view class="total-sub" wx:if="{{deliveryZone}}">
-        <text>含配送费 ¥{{deliveryZone.delivery_fee}}</text>
+        <text>含配送费 ¥{{effectiveDeliveryFee}}</text>
       </view>
       <view class="total-sub" wx:else>
         <text>商品合计 ¥{{totalPrice}}</text>
       </view>
     </view>
-    <button class="submit-btn" hover-class="btn-primary-hover" bindtap="submitOrder" disabled="{{!selectedAddress || !inRange || !deliveryZone}}">
-      {{!selectedAddress ? '请先选择地址' : (!inRange ? '不在配送范围' : '提交订单')}}
+    <button class="submit-btn" hover-class="btn-primary-hover" bindtap="submitOrder" disabled="{{!selectedAddress || !inRange || !deliveryZone || !minimumMet}}">
+      {{!selectedAddress ? '请先选择地址' : (!inRange ? '不在配送范围' : (!minimumMet ? '未达起送金额' : '提交订单'))}}
     </button>
   </view>
 </view>

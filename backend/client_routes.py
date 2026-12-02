@@ -9,6 +9,7 @@ from extensions import db
 from product_features import normalize_text, normalize_processing_options, product_feature_payload
 from product_images import thumbnail_url
 from promotions import effective_product_price, flash_payload
+from delivery_pricing import delivery_fee_for_order, delivery_rule_payload
 from supplier_helpers import supplier_serves_zone
 from auth import CLIENT_TOKEN_AGE, issue_token, read_token, token_binding
 from sqlalchemy.exc import IntegrityError
@@ -240,7 +241,7 @@ def get_delivery_zones():
             'center_lng': str(zone.center_lng),
             'center_lat': str(zone.center_lat),
             'radius': zone.radius,
-            'delivery_fee': str(zone.delivery_fee),
+            **delivery_rule_payload(zone),
             'delivery_time': zone.delivery_time,
             'station_id': zone.station.id if zone.station else None,
             'station_name': zone.station.station_name if zone.station else None,
@@ -265,7 +266,7 @@ def check_delivery():
             'zone_id': zone.id,
             'zone_name': zone.zone_name,
             'radius': zone.radius,
-            'delivery_fee': str(zone.delivery_fee),
+            **delivery_rule_payload(zone),
             'delivery_time': zone.delivery_time,
             'distance': int(result['distance'])
         })
@@ -618,8 +619,11 @@ def create_order():
     if not order_items_data:
         return jsonify({'message': '购物车商品已下架，请重新选择商品'}), 400
     
-    # 计算最终金额（含配送费）
-    delivery_fee = zone.delivery_fee
+    # 起送与免运费均按商品金额计算，后端重新核算防止绕过前端。
+    minimum = getattr(zone, 'minimum_order_amount', None) or Decimal('0.00')
+    if total_amount < minimum:
+        return jsonify({'message': f'商品金额满¥{minimum:.2f}起送，还差¥{minimum - total_amount:.2f}'}), 400
+    delivery_fee = delivery_fee_for_order(zone, total_amount)
     final_amount = total_amount + delivery_fee
     if data.get('expected_total_amount') is not None:
         try:

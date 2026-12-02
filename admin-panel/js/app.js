@@ -1142,7 +1142,7 @@ async function loadDeliveryZones() {
                 <div class="data-card-content">
                     <h4>${zone.zone_name}</h4>
                     <p>中心: ${zone.center_lng}, ${zone.center_lat}</p>
-                    <p>配送半径: ${zone.radius}米 | 配送费: ¥${zone.delivery_fee}</p>
+                    <p>配送半径: ${zone.radius}米 | ${Number(zone.minimum_order_amount) > 0 ? `¥${zone.minimum_order_amount}起送` : '不限起送金额'} | 配送费: ¥${zone.delivery_fee} | ${zone.free_delivery_threshold ? `满¥${zone.free_delivery_threshold}免配送费` : '不设置满额免配送费'}</p>
                     <p>预计送达: ${zone.delivery_time}</p>
                     <p>合作商: ${zone.merchant_username || '无'}</p>
                     <p>配送站: ${zone.station_name || '未配置'}${zone.station_address ? ` | ${zone.station_address}` : ''}</p>
@@ -1179,6 +1179,8 @@ async function showDeliveryZoneModal(zoneId = null) {
             document.getElementById('zone-center-lat').value = zone.center_lat;
             document.getElementById('zone-radius').value = zone.radius;
             document.getElementById('zone-delivery-fee').value = zone.delivery_fee;
+            document.getElementById('zone-minimum-order').value = zone.minimum_order_amount || '0';
+            document.getElementById('zone-free-delivery').value = zone.free_delivery_threshold || '';
             document.getElementById('zone-delivery-time').value = zone.delivery_time;
             document.getElementById('zone-merchant-user').value = zone.merchant_username || '';
             document.getElementById('zone-active').checked = zone.is_active;
@@ -1200,6 +1202,8 @@ document.getElementById('delivery-zone-form').addEventListener('submit', async f
         center_lat: parseFloat(document.getElementById('zone-center-lat').value),
         radius: parseInt(document.getElementById('zone-radius').value),
         delivery_fee: parseFloat(document.getElementById('zone-delivery-fee').value),
+        minimum_order_amount: document.getElementById('zone-minimum-order').value,
+        free_delivery_threshold: document.getElementById('zone-free-delivery').value || null,
         delivery_time: document.getElementById('zone-delivery-time').value,
         merchant_username: document.getElementById('zone-merchant-user').value || null,
         merchant_password: document.getElementById('zone-merchant-pwd').value || null,

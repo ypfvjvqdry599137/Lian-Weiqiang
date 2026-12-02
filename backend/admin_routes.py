@@ -12,6 +12,7 @@ from uuid import uuid4
 from extensions import db
 from product_features import normalize_text, product_feature_payload, serialize_processing_options
 from promotions import apply_flash_payload, flash_payload
+from delivery_pricing import delivery_rule_payload, delivery_rule_values
 from status_utils import (
     display_order_status,
     get_order_status_text,
@@ -1071,21 +1072,25 @@ def update_supplier_order_status(order_id):
 @admin_bp.route('/delivery-zones', methods=['POST'])
 def create_delivery_zone():
     from models import DeliveryZone
-    data = request.get_json()
-    if not data:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
         return jsonify({"message": "Invalid request body"}), 400
 
     zone_name = data.get('zone_name')
     center_lng = data.get('center_lng')
     center_lat = data.get('center_lat')
     radius = data.get('radius', 3000)
-    delivery_fee = data.get('delivery_fee', 0.00)
     delivery_time = data.get('delivery_time', '30分钟')
     merchant_username = data.get('merchant_username')
     merchant_password = data.get('merchant_password')
 
     if not all([zone_name, center_lng, center_lat]):
         return jsonify({"message": "Missing required fields"}), 400
+
+    try:
+        minimum, delivery_fee, free_above = delivery_rule_values(data)
+    except ValueError as exc:
+        return jsonify({'message': str(exc)}), 400
 
     if merchant_username and DeliveryZone.query.filter_by(merchant_username=merchant_username).first():
         return jsonify({"message": "Merchant username already exists"}), 409
@@ -1095,7 +1100,9 @@ def create_delivery_zone():
         center_lng=center_lng,
         center_lat=center_lat,
         radius=radius,
-        delivery_fee=Decimal(str(delivery_fee)) if delivery_fee is not None else Decimal('0.00'),
+        delivery_fee=delivery_fee,
+        minimum_order_amount=minimum,
+        free_delivery_threshold=free_above,
         delivery_time=delivery_time,
         merchant_username=merchant_username,
         merchant_password=merchant_password
@@ -1116,7 +1123,7 @@ def get_delivery_zones():
             'center_lng': str(zone.center_lng),
             'center_lat': str(zone.center_lat),
             'radius': zone.radius,
-            'delivery_fee': str(zone.delivery_fee),
+            **delivery_rule_payload(zone),
             'delivery_time': zone.delivery_time,
             'merchant_username': zone.merchant_username,
             'is_active': zone.is_active,
@@ -1136,7 +1143,7 @@ def get_delivery_zone(zone_id):
         'center_lng': str(zone.center_lng),
         'center_lat': str(zone.center_lat),
         'radius': zone.radius,
-        'delivery_fee': str(zone.delivery_fee),
+        **delivery_rule_payload(zone),
         'delivery_time': zone.delivery_time,
         'merchant_username': zone.merchant_username,
         'is_active': zone.is_active,
@@ -1149,7 +1156,14 @@ def get_delivery_zone(zone_id):
 def update_delivery_zone(zone_id):
     from models import DeliveryZone
     zone = DeliveryZone.query.get_or_404(zone_id)
-    data = request.get_json()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': '无效请求'}), 400
+
+    try:
+        minimum, delivery_fee, free_above = delivery_rule_values(data, zone)
+    except ValueError as exc:
+        return jsonify({'message': str(exc)}), 400
 
     zone.zone_name = data.get('zone_name', zone.zone_name)
     if 'center_lng' in data:
@@ -1158,8 +1172,9 @@ def update_delivery_zone(zone_id):
         zone.center_lat = data['center_lat']
     if 'radius' in data:
         zone.radius = data['radius']
-    if 'delivery_fee' in data:
-        zone.delivery_fee = Decimal(str(data['delivery_fee']))
+    zone.minimum_order_amount = minimum
+    zone.delivery_fee = delivery_fee
+    zone.free_delivery_threshold = free_above
     if 'delivery_time' in data:
         zone.delivery_time = data['delivery_time']
     if 'is_active' in data:

@@ -456,7 +456,15 @@
                 </div>
                 <div class="form-group">
                     <label>配送费（元）</label>
-                    <input type="number" step="0.01" id="zone-delivery-fee" value="5" required>
+                    <input type="number" min="0" step="0.01" id="zone-delivery-fee" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>起送金额（元，按商品金额；0 表示不限）</label>
+                    <input type="number" min="0" step="0.01" id="zone-minimum-order" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>满额免配送费（元，按商品金额；留空表示不免）</label>
+                    <input type="number" min="0.01" step="0.01" id="zone-free-delivery" placeholder="例如：39.00">
                 </div>
                 <div class="form-group">
                     <label>预计送达时间</label>

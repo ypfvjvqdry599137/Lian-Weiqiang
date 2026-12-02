@@ -28,6 +28,13 @@ ORDER_PAYMENT_COLUMNS = {
     ],
 }
 
+DELIVERY_RULE_COLUMNS = {
+    'delivery_zone': [
+        ('minimum_order_amount', 'NUMERIC(10, 2) NOT NULL DEFAULT 0.00'),
+        ('free_delivery_threshold', 'NUMERIC(10, 2) DEFAULT NULL'),
+    ],
+}
+
 
 def normalize_text(value):
     if value is None:
@@ -114,7 +121,7 @@ def ensure_product_feature_columns():
         return []
 
     pending_sql = []
-    for table_name, columns in {**PRODUCT_FEATURE_COLUMNS, **ORDER_PAYMENT_COLUMNS}.items():
+    for table_name, columns in {**PRODUCT_FEATURE_COLUMNS, **ORDER_PAYMENT_COLUMNS, **DELIVERY_RULE_COLUMNS}.items():
         try:
             existing_columns = {column['name'] for column in inspector.get_columns(table_name)}
         except Exception:

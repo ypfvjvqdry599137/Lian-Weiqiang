@@ -105,6 +105,37 @@ describe('Confirm order page', () => {
     expect(page.data.finalPrice).toBe('12.00');
   });
 
+  test('shows delivery fee tiers and blocks orders below the minimum', () => {
+    page.setData({
+      selectedAddress: { id: 9 },
+      inRange: true,
+      deliveryZone: {
+        id: 1, delivery_fee: '5.00', minimum_order_amount: '20.00',
+        free_delivery_threshold: '30.00'
+      },
+      totalPrice: '16.00'
+    });
+    page.calculateFinalPrice();
+    expect(page.data.minimumMet).toBe(false);
+    expect(page.data.remainingMinimum).toBe('4.00');
+    expect(page.data.effectiveDeliveryFee).toBe('5.00');
+    expect(page.data.finalPrice).toBe('21.00');
+    page.submitOrder();
+    expect(wx.showToast).toHaveBeenCalledWith({ title: '还差¥4.00起送', icon: 'none' });
+    expect(wx.request).not.toHaveBeenCalled();
+
+    page.setData({ totalPrice: '20.00' });
+    page.calculateFinalPrice();
+    expect(page.data.minimumMet).toBe(true);
+    expect(page.data.remainingFreeDelivery).toBe('10.00');
+    expect(page.data.finalPrice).toBe('25.00');
+
+    page.setData({ totalPrice: '30.00' });
+    page.calculateFinalPrice();
+    expect(page.data.effectiveDeliveryFee).toBe('0.00');
+    expect(page.data.finalPrice).toBe('30.00');
+  });
+
   test('submitOrder validates before posting', () => {
     page.setData({ selectedAddress: null });
     page.submitOrder();

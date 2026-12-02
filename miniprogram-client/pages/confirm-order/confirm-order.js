@@ -10,7 +10,11 @@ Page({
     deliveryZone: null,
     inRange: false,
     remark: '',
-    finalPrice: '0.00'
+    finalPrice: '0.00',
+    effectiveDeliveryFee: '0.00',
+    minimumMet: true,
+    remainingMinimum: '0.00',
+    remainingFreeDelivery: '0.00'
   },
 
   onLoad() {
@@ -98,6 +102,8 @@ Page({
               zone_name: data.zone_name,
               radius: data.radius,
               delivery_fee: data.delivery_fee,
+              minimum_order_amount: data.minimum_order_amount,
+              free_delivery_threshold: data.free_delivery_threshold,
               delivery_time: data.delivery_time,
               distance: data.distance
             },
@@ -130,10 +136,19 @@ Page({
 
   // 计算最终价格
   calculateFinalPrice() {
-    const totalPrice = parseFloat(this.data.totalPrice || '0');
-    const deliveryFee = this.data.deliveryZone ? parseFloat(this.data.deliveryZone.delivery_fee || '0') : 0;
-    const final = (totalPrice + deliveryFee).toFixed(2);
-    this.setData({ finalPrice: final });
+    const cents = value => Math.round((parseFloat(value) || 0) * 100);
+    const goods = cents(this.data.totalPrice);
+    const zone = this.data.deliveryZone;
+    const minimum = zone ? cents(zone.minimum_order_amount) : 0;
+    const freeAt = zone && zone.free_delivery_threshold ? cents(zone.free_delivery_threshold) : null;
+    const fee = zone && (freeAt === null || goods < freeAt) ? cents(zone.delivery_fee) : 0;
+    this.setData({
+      finalPrice: ((goods + fee) / 100).toFixed(2),
+      effectiveDeliveryFee: (fee / 100).toFixed(2),
+      minimumMet: goods >= minimum,
+      remainingMinimum: (Math.max(0, minimum - goods) / 100).toFixed(2),
+      remainingFreeDelivery: (Math.max(0, (freeAt || 0) - goods) / 100).toFixed(2)
+    });
   },
 
   goToSelectAddress() {
@@ -158,6 +173,10 @@ Page({
     }
     if (!this.data.deliveryZone) {
       wx.showToast({ title: '请先选择配送区域', icon: 'none' });
+      return;
+    }
+    if (!this.data.minimumMet) {
+      wx.showToast({ title: `还差¥${this.data.remainingMinimum}起送`, icon: 'none' });
       return;
     }
 
@@ -196,7 +215,10 @@ Page({
       },
       fail: (error) => {
         wx.hideLoading();
-        if (error && error.statusCode === 409) this.loadCart();
+        if (error && error.statusCode === 409) {
+          this.loadCart();
+          this.checkDeliveryRange();
+        }
       }
     });
   },
