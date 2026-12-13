@@ -134,6 +134,7 @@ describe('Confirm order page', () => {
     page.calculateFinalPrice();
     expect(page.data.effectiveDeliveryFee).toBe('0.00');
     expect(page.data.finalPrice).toBe('30.00');
+    expect(page.data.isThresholdFree).toBe(true);
   });
 
   test('uses the server quote for two kilometer free delivery and outer tier', () => {
@@ -145,6 +146,7 @@ describe('Confirm order page', () => {
     page.calculateFinalPrice();
     expect(page.data.effectiveDeliveryFee).toBe('0.00');
     expect(page.data.finalPrice).toBe('16.00');
+    expect(page.data.isThresholdFree).toBe(false);
 
     page.setData({ deliveryZone: {
       delivery_fee: '5.00', nearby_free_radius: 2000, distance: 2001,

@@ -160,6 +160,7 @@ Page({
       finalPrice: ((goods + fee) / 100).toFixed(2),
       effectiveDeliveryFee: (fee / 100).toFixed(2),
       isNearbyFree: !!nearbyFree,
+      isThresholdFree: !!zone && !nearbyFree && freeAt !== null && goods >= freeAt && fee === 0,
       minimumMet: goods >= minimum,
       remainingMinimum: (Math.max(0, minimum - goods) / 100).toFixed(2),
       remainingFreeDelivery: (Math.max(0, (freeAt || 0) - goods) / 100).toFixed(2)
