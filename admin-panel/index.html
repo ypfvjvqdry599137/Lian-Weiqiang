@@ -452,10 +452,15 @@
                 </div>
                 <div class="form-group">
                     <label>配送半径（米）</label>
-                    <input type="number" id="zone-radius" value="3000" required>
+                    <input type="number" min="1" max="50000" step="1" id="zone-radius" value="5000" required>
+                    <small>如需覆盖 2–5 公里，请设置为至少 5000 米。距离按区域中心点到收货地址计算。</small>
                 </div>
                 <div class="form-group">
-                    <label>配送费（元）</label>
+                    <label>近距离免费配送半径（米；填 2000 表示 2 公里内免费，0 表示不启用）</label>
+                    <input type="number" min="0" max="50000" step="1" id="zone-nearby-free-radius" value="0" required>
+                </div>
+                <div class="form-group">
+                    <label>超出免费半径后的配送费（元）</label>
                     <input type="number" min="0" step="0.01" id="zone-delivery-fee" value="0" required>
                 </div>
                 <div class="form-group">
@@ -463,7 +468,7 @@
                     <input type="number" min="0" step="0.01" id="zone-minimum-order" value="0" required>
                 </div>
                 <div class="form-group">
-                    <label>满额免配送费（元，按商品金额；留空表示不免）</label>
+                    <label>超出免费半径后满额免配送费（元，按商品金额；留空表示不免）</label>
                     <input type="number" min="0.01" step="0.01" id="zone-free-delivery" placeholder="例如：39.00">
                 </div>
                 <div class="form-group">

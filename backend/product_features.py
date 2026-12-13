@@ -32,6 +32,7 @@ DELIVERY_RULE_COLUMNS = {
     'delivery_zone': [
         ('minimum_order_amount', 'NUMERIC(10, 2) NOT NULL DEFAULT 0.00'),
         ('free_delivery_threshold', 'NUMERIC(10, 2) DEFAULT NULL'),
+        ('nearby_free_radius', 'INTEGER NOT NULL DEFAULT 0'),
     ],
 }
 

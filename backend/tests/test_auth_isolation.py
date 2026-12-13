@@ -859,6 +859,49 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertIsNone(self.client.get(f'/admin/delivery-zones/{zone_id}', headers=headers)
                           .get_json()['free_delivery_threshold'])
 
+    def test_nearby_free_delivery_uses_address_distance_and_server_quote(self):
+        from delivery_pricing import delivery_fee_for_order
+
+        headers = self._paid_admin_headers()
+        create = self.client.post('/admin/delivery-zones', headers=headers, json={
+            'zone_name': '两公里测试区', 'center_lng': '116.1', 'center_lat': '39.9',
+            'radius': 5000, 'nearby_free_radius': 2000,
+            'delivery_fee': '5.00', 'free_delivery_threshold': '30.00',
+        })
+        self.assertEqual(create.status_code, 201, create.get_json())
+        zone = db.session.get(DeliveryZone, create.get_json()['id'])
+        self.assertEqual(delivery_fee_for_order(zone, Decimal('16.00'), 2000), Decimal('0.00'))
+        self.assertEqual(delivery_fee_for_order(zone, Decimal('16.00'), 2000.01), Decimal('5.00'))
+        self.assertEqual(delivery_fee_for_order(zone, Decimal('30.00'), 4000), Decimal('0.00'))
+        self.assertEqual(self.client.put(f'/admin/delivery-zones/{zone.id}', headers=headers,
+                                         json={'nearby_free_radius': 5001}).status_code, 400)
+        self.assertEqual(self.client.put(f'/admin/delivery-zones/{zone.id}', headers=headers,
+                                         json={'radius': 1999}).status_code, 400)
+
+        with patch('client_routes.check_delivery_available') as check:
+            check.return_value = {'available': True, 'zone': zone, 'distance': 2000}
+            near = self.client.post('/client/delivery/check', json={
+                'lat': '39.9', 'lng': '116.1', 'goods_total': '16.00',
+            }).get_json()
+            self.assertEqual(near['effective_delivery_fee'], '0.00')
+            self.assertEqual(near['nearby_free_radius'], 2000)
+            placed_near = self.client.post('/client/orders', headers=self.a,
+                                           json={'address_id': self.address_id, 'expected_total_amount': '16.00'})
+            self.assertEqual(placed_near.status_code, 201, placed_near.get_json())
+
+            db.session.add(Cart(user_id=self.a_id, product_id=self.cart.product_id, quantity=2))
+            db.session.commit()
+            check.return_value = {'available': True, 'zone': zone, 'distance': 2000.01}
+            outer = self.client.post('/client/delivery/check', json={
+                'lat': '39.9', 'lng': '116.1', 'goods_total': '16.00',
+            }).get_json()
+            self.assertEqual(outer['effective_delivery_fee'], '5.00')
+            self.assertEqual(outer['distance'], 2001)
+            placed_outer = self.client.post('/client/orders', headers=self.a,
+                                            json={'address_id': self.address_id, 'expected_total_amount': '21.00'})
+            self.assertEqual(placed_outer.status_code, 201, placed_outer.get_json())
+            self.assertEqual(db.session.get(OrderMaster, placed_outer.get_json()['order_sn']).delivery_fee, Decimal('5.00'))
+
     def test_admin_can_cancel_supplier_preparation_during_manual_refund(self):
         headers = self._paid_admin_headers()
         supplier = Supplier(name='取消备货供应商', username='cancel-supplier', password='supplier-password',

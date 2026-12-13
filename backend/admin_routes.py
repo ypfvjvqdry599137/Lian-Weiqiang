@@ -1088,7 +1088,7 @@ def create_delivery_zone():
         return jsonify({"message": "Missing required fields"}), 400
 
     try:
-        minimum, delivery_fee, free_above = delivery_rule_values(data)
+        minimum, delivery_fee, free_above, nearby_radius, radius = delivery_rule_values(data)
     except ValueError as exc:
         return jsonify({'message': str(exc)}), 400
 
@@ -1103,6 +1103,7 @@ def create_delivery_zone():
         delivery_fee=delivery_fee,
         minimum_order_amount=minimum,
         free_delivery_threshold=free_above,
+        nearby_free_radius=nearby_radius,
         delivery_time=delivery_time,
         merchant_username=merchant_username,
         merchant_password=merchant_password
@@ -1161,7 +1162,7 @@ def update_delivery_zone(zone_id):
         return jsonify({'message': '无效请求'}), 400
 
     try:
-        minimum, delivery_fee, free_above = delivery_rule_values(data, zone)
+        minimum, delivery_fee, free_above, nearby_radius, radius = delivery_rule_values(data, zone)
     except ValueError as exc:
         return jsonify({'message': str(exc)}), 400
 
@@ -1170,11 +1171,11 @@ def update_delivery_zone(zone_id):
         zone.center_lng = data['center_lng']
     if 'center_lat' in data:
         zone.center_lat = data['center_lat']
-    if 'radius' in data:
-        zone.radius = data['radius']
+    zone.radius = radius
     zone.minimum_order_amount = minimum
     zone.delivery_fee = delivery_fee
     zone.free_delivery_threshold = free_above
+    zone.nearby_free_radius = nearby_radius
     if 'delivery_time' in data:
         zone.delivery_time = data['delivery_time']
     if 'is_active' in data:

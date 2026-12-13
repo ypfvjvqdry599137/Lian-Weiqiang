@@ -48,6 +48,7 @@ Page({
             totalPrice: res.data.total_price || '0.00'
           });
           this.calculateFinalPrice();
+          if (this.data.selectedAddress) this.checkDeliveryRange();
         }
       },
       fail: () => {
@@ -73,6 +74,8 @@ Page({
 
   // 检查配送范围，找到最近的配送区
   checkDeliveryRange() {
+    const checkId = (this._deliveryRequestId || 0) + 1;
+    this._deliveryRequestId = checkId;
     const addr = this.data.selectedAddress;
     if (!addr) {
       this.setData({ deliveryZone: null, inRange: false });
@@ -89,11 +92,13 @@ Page({
       return;
     }
 
+    const goodsTotal = this.data.totalPrice;
     app.request({
       url: '/client/delivery/check',
       method: 'POST',
-      data: { lng, lat },
+      data: { lng, lat, goods_total: goodsTotal },
       success: (res) => {
+        if (checkId !== this._deliveryRequestId) return;
         const data = res.data || {};
         if (data.available) {
           this.setData({
@@ -102,6 +107,9 @@ Page({
               zone_name: data.zone_name,
               radius: data.radius,
               delivery_fee: data.delivery_fee,
+              nearby_free_radius: data.nearby_free_radius,
+              effective_delivery_fee: data.effective_delivery_fee,
+              quote_goods_total: goodsTotal,
               minimum_order_amount: data.minimum_order_amount,
               free_delivery_threshold: data.free_delivery_threshold,
               delivery_time: data.delivery_time,
@@ -115,6 +123,7 @@ Page({
         this.calculateFinalPrice();
       },
       fail: () => {
+        if (checkId !== this._deliveryRequestId) return;
         this.setData({ deliveryZone: null, inRange: false });
         this.calculateFinalPrice();
       }
@@ -141,7 +150,11 @@ Page({
     const zone = this.data.deliveryZone;
     const minimum = zone ? cents(zone.minimum_order_amount) : 0;
     const freeAt = zone && zone.free_delivery_threshold ? cents(zone.free_delivery_threshold) : null;
-    const fee = zone && (freeAt === null || goods < freeAt) ? cents(zone.delivery_fee) : 0;
+    const nearbyFree = zone && Number(zone.nearby_free_radius) > 0 &&
+      Number.isFinite(Number(zone.distance)) && Number(zone.distance) <= Number(zone.nearby_free_radius);
+    const calculatedFee = zone && !nearbyFree && (freeAt === null || goods < freeAt) ? cents(zone.delivery_fee) : 0;
+    const fee = zone && zone.quote_goods_total === this.data.totalPrice && zone.effective_delivery_fee != null
+      ? cents(zone.effective_delivery_fee) : calculatedFee;
     this.setData({
       finalPrice: ((goods + fee) / 100).toFixed(2),
       effectiveDeliveryFee: (fee / 100).toFixed(2),

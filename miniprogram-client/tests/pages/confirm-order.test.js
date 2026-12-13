@@ -136,6 +136,31 @@ describe('Confirm order page', () => {
     expect(page.data.finalPrice).toBe('30.00');
   });
 
+  test('uses the server quote for two kilometer free delivery and outer tier', () => {
+    page.setData({ totalPrice: '16.00', deliveryZone: {
+      delivery_fee: '5.00', nearby_free_radius: 2000, distance: 2000,
+      effective_delivery_fee: '0.00', quote_goods_total: '16.00',
+      free_delivery_threshold: '30.00'
+    } });
+    page.calculateFinalPrice();
+    expect(page.data.effectiveDeliveryFee).toBe('0.00');
+    expect(page.data.finalPrice).toBe('16.00');
+
+    page.setData({ deliveryZone: {
+      delivery_fee: '5.00', nearby_free_radius: 2000, distance: 2001,
+      effective_delivery_fee: '5.00', quote_goods_total: '16.00',
+      free_delivery_threshold: '30.00'
+    } });
+    page.calculateFinalPrice();
+    expect(page.data.effectiveDeliveryFee).toBe('5.00');
+    expect(page.data.finalPrice).toBe('21.00');
+
+    page.setData({ totalPrice: '30.00' });
+    page.calculateFinalPrice();
+    expect(page.data.effectiveDeliveryFee).toBe('0.00');
+    expect(page.data.finalPrice).toBe('30.00');
+  });
+
   test('submitOrder validates before posting', () => {
     page.setData({ selectedAddress: null });
     page.submitOrder();

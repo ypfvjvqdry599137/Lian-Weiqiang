@@ -1142,7 +1142,7 @@ async function loadDeliveryZones() {
                 <div class="data-card-content">
                     <h4>${zone.zone_name}</h4>
                     <p>中心: ${zone.center_lng}, ${zone.center_lat}</p>
-                    <p>配送半径: ${zone.radius}米 | ${Number(zone.minimum_order_amount) > 0 ? `¥${zone.minimum_order_amount}起送` : '不限起送金额'} | 配送费: ¥${zone.delivery_fee} | ${zone.free_delivery_threshold ? `满¥${zone.free_delivery_threshold}免配送费` : '不设置满额免配送费'}</p>
+                    <p>配送半径: ${zone.radius}米 | ${Number(zone.minimum_order_amount) > 0 ? `¥${zone.minimum_order_amount}起送` : '不限起送金额'} | ${Number(zone.nearby_free_radius) > 0 ? `${zone.nearby_free_radius}米内免配送费` : '未启用近距离免费'} | 超出后配送费: ¥${zone.delivery_fee} | ${zone.free_delivery_threshold ? `商品满¥${zone.free_delivery_threshold}免配送费` : '不设置满额免配送费'}</p>
                     <p>预计送达: ${zone.delivery_time}</p>
                     <p>合作商: ${zone.merchant_username || '无'}</p>
                     <p>配送站: ${zone.station_name || '未配置'}${zone.station_address ? ` | ${zone.station_address}` : ''}</p>
@@ -1178,6 +1178,7 @@ async function showDeliveryZoneModal(zoneId = null) {
             document.getElementById('zone-center-lng').value = zone.center_lng;
             document.getElementById('zone-center-lat').value = zone.center_lat;
             document.getElementById('zone-radius').value = zone.radius;
+            document.getElementById('zone-nearby-free-radius').value = zone.nearby_free_radius || 0;
             document.getElementById('zone-delivery-fee').value = zone.delivery_fee;
             document.getElementById('zone-minimum-order').value = zone.minimum_order_amount || '0';
             document.getElementById('zone-free-delivery').value = zone.free_delivery_threshold || '';
@@ -1201,6 +1202,7 @@ document.getElementById('delivery-zone-form').addEventListener('submit', async f
         center_lng: parseFloat(document.getElementById('zone-center-lng').value),
         center_lat: parseFloat(document.getElementById('zone-center-lat').value),
         radius: parseInt(document.getElementById('zone-radius').value),
+        nearby_free_radius: parseInt(document.getElementById('zone-nearby-free-radius').value),
         delivery_fee: parseFloat(document.getElementById('zone-delivery-fee').value),
         minimum_order_amount: document.getElementById('zone-minimum-order').value,
         free_delivery_threshold: document.getElementById('zone-free-delivery').value || null,

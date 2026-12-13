@@ -9,7 +9,7 @@ from extensions import db
 from product_features import normalize_text, normalize_processing_options, product_feature_payload
 from product_images import thumbnail_url
 from promotions import effective_product_price, flash_payload
-from delivery_pricing import delivery_fee_for_order, delivery_rule_payload
+from delivery_pricing import delivery_fee_for_order, delivery_rule_payload, parse_amount
 from supplier_helpers import supplier_serves_zone
 from auth import CLIENT_TOKEN_AGE, issue_token, read_token, token_binding
 from sqlalchemy.exc import IntegrityError
@@ -251,7 +251,7 @@ def get_delivery_zones():
 
 @client_bp.route('/delivery/check', methods=['POST'])
 def check_delivery():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     lat = data.get('lat')
     lng = data.get('lng')
     
@@ -261,6 +261,12 @@ def check_delivery():
     result = check_delivery_available(lat, lng)
     if result['available']:
         zone = result['zone']
+        goods_total = data.get('goods_total')
+        try:
+            quoted_fee = (str(delivery_fee_for_order(zone, parse_amount(goods_total, '商品金额'), result['distance']))
+                          if goods_total is not None else None)
+        except ValueError as exc:
+            return jsonify({'message': str(exc)}), 400
         return jsonify({
             'available': True,
             'zone_id': zone.id,
@@ -268,7 +274,8 @@ def check_delivery():
             'radius': zone.radius,
             **delivery_rule_payload(zone),
             'delivery_time': zone.delivery_time,
-            'distance': int(result['distance'])
+            'distance': math.ceil(result['distance']),
+            'effective_delivery_fee': quoted_fee,
         })
     return jsonify({'available': False, 'message': '该地址不在配送范围内'})
 
@@ -623,7 +630,7 @@ def create_order():
     minimum = getattr(zone, 'minimum_order_amount', None) or Decimal('0.00')
     if total_amount < minimum:
         return jsonify({'message': f'商品金额满¥{minimum:.2f}起送，还差¥{minimum - total_amount:.2f}'}), 400
-    delivery_fee = delivery_fee_for_order(zone, total_amount)
+    delivery_fee = delivery_fee_for_order(zone, total_amount, delivery_check.get('distance'))
     final_amount = total_amount + delivery_fee
     if data.get('expected_total_amount') is not None:
         try:
