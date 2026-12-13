@@ -12,6 +12,7 @@ Page({
     remark: '',
     finalPrice: '0.00',
     effectiveDeliveryFee: '0.00',
+    isNearbyFree: false,
     minimumMet: true,
     remainingMinimum: '0.00',
     remainingFreeDelivery: '0.00'
@@ -106,7 +107,7 @@ Page({
               id: data.zone_id,
               zone_name: data.zone_name,
               radius: data.radius,
-              delivery_fee: data.delivery_fee,
+              delivery_fee: data.base_delivery_fee || data.delivery_fee,
               nearby_free_radius: data.nearby_free_radius,
               effective_delivery_fee: data.effective_delivery_fee,
               quote_goods_total: goodsTotal,
@@ -158,6 +159,7 @@ Page({
     this.setData({
       finalPrice: ((goods + fee) / 100).toFixed(2),
       effectiveDeliveryFee: (fee / 100).toFixed(2),
+      isNearbyFree: !!nearbyFree,
       minimumMet: goods >= minimum,
       remainingMinimum: (Math.max(0, minimum - goods) / 100).toFixed(2),
       remainingFreeDelivery: (Math.max(0, (freeAt || 0) - goods) / 100).toFixed(2)

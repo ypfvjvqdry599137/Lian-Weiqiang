@@ -90,7 +90,12 @@ Page({
       silent: true,
       success: res => {
         if (this.data.selectedAddress && this.data.selectedAddress.id === address.id) {
-          this.setData({ deliveryPolicy: res.data && res.data.available ? res.data : null });
+          const policy = res.data && res.data.available ? res.data : null;
+          if (policy) {
+            policy.isNearbyFree = Number(policy.nearby_free_radius) > 0 &&
+              Number(policy.distance) <= Number(policy.nearby_free_radius);
+          }
+          this.setData({ deliveryPolicy: policy });
         }
       },
       fail: () => {

@@ -46,9 +46,10 @@
     </view>
     <view class="delivery-rule" wx:if="{{deliveryZone}}">
       <text>{{deliveryZone.minimum_order_amount > 0 ? '商品满¥' + deliveryZone.minimum_order_amount + '起送' : '无起送金额限制'}}</text>
-      <text wx:if="{{deliveryZone.nearby_free_radius > 0}}">{{deliveryZone.nearby_free_radius / 1000}}公里内免配送费</text>
-      <text>{{deliveryZone.nearby_free_radius > 0 ? '超出后配送费' : '配送费'}}¥{{deliveryZone.delivery_fee}}</text>
-      <text wx:if="{{deliveryZone.free_delivery_threshold}}">{{deliveryZone.nearby_free_radius > 0 ? '超出后商品满' : '商品满'}}¥{{deliveryZone.free_delivery_threshold}}免配送费</text>
+      <text wx:if="{{isNearbyFree}}">当前地址在免费范围内</text>
+      <text wx:elif="{{deliveryZone.nearby_free_radius > 0}}">{{deliveryZone.nearby_free_radius / 1000}}公里内免配送费</text>
+      <text wx:if="{{!isNearbyFree}}">配送费¥{{deliveryZone.delivery_fee}}</text>
+      <text wx:if="{{!isNearbyFree && deliveryZone.free_delivery_threshold}}">商品满¥{{deliveryZone.free_delivery_threshold}}免配送费</text>
     </view>
     <view class="range-tip" wx:if="{{deliveryZone && !minimumMet}}">
       <text class="tip-text">还差¥{{remainingMinimum}}达到起送金额</text>

@@ -884,7 +884,11 @@ class AuthIsolationTestCase(unittest.TestCase):
                 'lat': '39.9', 'lng': '116.1', 'goods_total': '16.00',
             }).get_json()
             self.assertEqual(near['effective_delivery_fee'], '0.00')
+            self.assertEqual(near['delivery_fee'], '0.00')
+            self.assertEqual(near['base_delivery_fee'], '5.00')
             self.assertEqual(near['nearby_free_radius'], 2000)
+            legacy = self.client.post('/client/delivery/check', json={'lat': '39.9', 'lng': '116.1'}).get_json()
+            self.assertEqual(legacy['delivery_fee'], '0.00')
             placed_near = self.client.post('/client/orders', headers=self.a,
                                            json={'address_id': self.address_id, 'expected_total_amount': '16.00'})
             self.assertEqual(placed_near.status_code, 201, placed_near.get_json())
@@ -896,6 +900,7 @@ class AuthIsolationTestCase(unittest.TestCase):
                 'lat': '39.9', 'lng': '116.1', 'goods_total': '16.00',
             }).get_json()
             self.assertEqual(outer['effective_delivery_fee'], '5.00')
+            self.assertEqual(outer['delivery_fee'], '5.00')
             self.assertEqual(outer['distance'], 2001)
             placed_outer = self.client.post('/client/orders', headers=self.a,
                                             json={'address_id': self.address_id, 'expected_total_amount': '21.00'})

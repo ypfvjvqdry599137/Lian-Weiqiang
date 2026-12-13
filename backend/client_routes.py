@@ -261,6 +261,12 @@ def check_delivery():
     result = check_delivery_available(lat, lng)
     if result['available']:
         zone = result['zone']
+        rule = delivery_rule_payload(zone)
+        # 旧版小程序直接用 delivery_fee 结算；近距离免费不依赖购物车金额。
+        # 同时保留基础运费供新版页面展示外圈规则。
+        rule['base_delivery_fee'] = rule['delivery_fee']
+        if rule['nearby_free_radius'] > 0 and result['distance'] <= rule['nearby_free_radius']:
+            rule['delivery_fee'] = '0.00'
         goods_total = data.get('goods_total')
         try:
             quoted_fee = (str(delivery_fee_for_order(zone, parse_amount(goods_total, '商品金额'), result['distance']))
@@ -272,7 +278,7 @@ def check_delivery():
             'zone_id': zone.id,
             'zone_name': zone.zone_name,
             'radius': zone.radius,
-            **delivery_rule_payload(zone),
+            **rule,
             'delivery_time': zone.delivery_time,
             'distance': math.ceil(result['distance']),
             'effective_delivery_fee': quoted_fee,

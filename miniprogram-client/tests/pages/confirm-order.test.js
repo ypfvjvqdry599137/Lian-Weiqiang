@@ -161,6 +161,22 @@ describe('Confirm order page', () => {
     expect(page.data.finalPrice).toBe('30.00');
   });
 
+  test('nearby quote keeps the base fee separate from the current charge', () => {
+    app.globalData.selectedAddress = { id: 12, lng: '116.1', lat: '39.9' };
+    page.setData({ selectedAddress: app.globalData.selectedAddress, totalPrice: '20.00' });
+    mockRequestByUrl([{ match: '/client/delivery/check', data: {
+      available: true, zone_id: 1, zone_name: 'Nearby', radius: 5000,
+      nearby_free_radius: 2000, distance: 100,
+      delivery_fee: '0.00', base_delivery_fee: '8.00',
+      effective_delivery_fee: '0.00', free_delivery_threshold: '35.00'
+    } }]);
+    page.checkDeliveryRange();
+    expect(page.data.deliveryZone.delivery_fee).toBe('8.00');
+    expect(page.data.isNearbyFree).toBe(true);
+    expect(page.data.effectiveDeliveryFee).toBe('0.00');
+    expect(page.data.finalPrice).toBe('20.00');
+  });
+
   test('submitOrder validates before posting', () => {
     page.setData({ selectedAddress: null });
     page.submitOrder();

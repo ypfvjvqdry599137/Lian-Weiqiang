@@ -47,6 +47,20 @@ describe('首页 - 分类区域', () => {
     requestSpy.mockRestore();
   });
 
+  test('免费范围内首页只标记当前地址免费', () => {
+    const app = getApp();
+    const address = { id: 8, lat: '39.9', lng: '116.1' };
+    page.setData({ selectedAddress: address });
+    const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
+      options.success({ data: { available: true, distance: 100,
+        nearby_free_radius: 2000, delivery_fee: '0.00', base_delivery_fee: '8.00' } });
+    });
+    page.loadDeliveryPolicy(address);
+    expect(page.data.deliveryPolicy.isNearbyFree).toBe(true);
+    expect(page.data.deliveryPolicy.base_delivery_fee).toBe('8.00');
+    requestSpy.mockRestore();
+  });
+
   test('加载地址时保留用户选定的地址', () => {
     const app = getApp();
     app.globalData.selectedAddress = { id: 2, lat: '39.9', lng: '116.1' };
