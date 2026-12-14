@@ -118,6 +118,7 @@ describe('Confirm order page', () => {
     page.calculateFinalPrice();
     expect(page.data.minimumMet).toBe(false);
     expect(page.data.remainingMinimum).toBe('4.00');
+    expect(page.data.remainingFreeDelivery).toBe('14.00');
     expect(page.data.effectiveDeliveryFee).toBe('5.00');
     expect(page.data.finalPrice).toBe('21.00');
     page.submitOrder();

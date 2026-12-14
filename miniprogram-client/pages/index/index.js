@@ -10,7 +10,6 @@ Page({
     cartCount: 0,
     cartTotalPrice: '0.00',
     selectedAddress: null,
-    deliveryPolicy: null,
     searchKeyword: '',
     searchFocused: false,
     displayProducts: [],
@@ -30,9 +29,8 @@ Page({
     // 从全局状态中读取保存的地址
     if (app.globalData.selectedAddress) {
       this.setData({ selectedAddress: app.globalData.selectedAddress });
-      this.loadDeliveryPolicy(app.globalData.selectedAddress);
     } else {
-      this.setData({ selectedAddress: null, deliveryPolicy: null });
+      this.setData({ selectedAddress: null });
     }
     // 尝试加载地址列表
     this.loadAddresses();
@@ -47,9 +45,8 @@ Page({
     // 更新地址信息
     if (app.globalData.selectedAddress) {
       this.setData({ selectedAddress: app.globalData.selectedAddress });
-      this.loadDeliveryPolicy(app.globalData.selectedAddress);
     } else {
-      this.setData({ selectedAddress: null, deliveryPolicy: null });
+      this.setData({ selectedAddress: null });
     }
   },
 
@@ -65,42 +62,9 @@ Page({
             addresses.find(a => a.is_default) || addresses[0];
           app.globalData.selectedAddress = address;
           this.setData({ selectedAddress: address });
-          this.loadDeliveryPolicy(address);
         } else if (Array.isArray(addresses)) {
           app.globalData.selectedAddress = null;
-          this.setData({ selectedAddress: null, deliveryPolicy: null });
-        }
-      }
-    });
-  },
-
-  loadDeliveryPolicy(address) {
-    const lat = Number(address && address.lat);
-    const lng = Number(address && address.lng);
-    if (!address || address.lat == null || address.lng == null ||
-        !Number.isFinite(lat) || !Number.isFinite(lng)) {
-      this.setData({ deliveryPolicy: null });
-      return;
-    }
-    this.setData({ deliveryPolicy: null });
-    app.request({
-      url: '/client/delivery/check',
-      method: 'POST',
-      data: { lat, lng },
-      silent: true,
-      success: res => {
-        if (this.data.selectedAddress && this.data.selectedAddress.id === address.id) {
-          const policy = res.data && res.data.available ? res.data : null;
-          if (policy) {
-            policy.isNearbyFree = Number(policy.nearby_free_radius) > 0 &&
-              Number(policy.distance) <= Number(policy.nearby_free_radius);
-          }
-          this.setData({ deliveryPolicy: policy });
-        }
-      },
-      fail: () => {
-        if (this.data.selectedAddress && this.data.selectedAddress.id === address.id) {
-          this.setData({ deliveryPolicy: null });
+          this.setData({ selectedAddress: null });
         }
       }
     });

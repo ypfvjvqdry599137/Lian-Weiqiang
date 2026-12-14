@@ -29,42 +29,9 @@ describe('首页 - 分类区域', () => {
     requestSpy.mockRestore();
   });
 
-  test('按选定地址展示对应配送规则', () => {
-    const app = getApp();
-    const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
-      expect(options.url).toBe('/client/delivery/check');
-      expect(options.data).toEqual({ lat: 39.9, lng: 116.1 });
-      options.success({ data: {
-        available: true, minimum_order_amount: '20.00',
-        delivery_fee: '5.00', free_delivery_threshold: '30.00'
-      } });
-    });
-    const address = { id: 8, lat: '39.9', lng: '116.1' };
-    page.setData({ selectedAddress: address });
-    page.loadDeliveryPolicy(address);
-    expect(page.data.deliveryPolicy.minimum_order_amount).toBe('20.00');
-    expect(page.data.deliveryPolicy.free_delivery_threshold).toBe('30.00');
-    requestSpy.mockRestore();
-  });
-
-  test('免费范围内首页只标记当前地址免费', () => {
-    const app = getApp();
-    const address = { id: 8, lat: '39.9', lng: '116.1' };
-    page.setData({ selectedAddress: address });
-    const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
-      options.success({ data: { available: true, distance: 100,
-        nearby_free_radius: 2000, delivery_fee: '0.00', base_delivery_fee: '8.00' } });
-    });
-    page.loadDeliveryPolicy(address);
-    expect(page.data.deliveryPolicy.isNearbyFree).toBe(true);
-    expect(page.data.deliveryPolicy.base_delivery_fee).toBe('8.00');
-    requestSpy.mockRestore();
-  });
-
   test('加载地址时保留用户选定的地址', () => {
     const app = getApp();
     app.globalData.selectedAddress = { id: 2, lat: '39.9', lng: '116.1' };
-    page.loadDeliveryPolicy = jest.fn();
     const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
       options.success({ data: { addresses: [
         { id: 1, is_default: true },
@@ -73,7 +40,7 @@ describe('首页 - 分类区域', () => {
     });
     page.loadAddresses();
     expect(page.data.selectedAddress.id).toBe(2);
-    expect(page.loadDeliveryPolicy).toHaveBeenCalledWith(page.data.selectedAddress);
+    expect(requestSpy).toHaveBeenCalledTimes(1);
     requestSpy.mockRestore();
   });
 
