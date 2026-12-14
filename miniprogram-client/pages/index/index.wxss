@@ -289,6 +289,30 @@
   text-decoration: line-through;
 }
 
+.flash-list-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.flash-list-grid .flash-item {
+  width: calc(50% - 8rpx);
+  flex-direction: column;
+}
+
+.flash-list-grid .flash-img {
+  width: 100%;
+  height: 347rpx;
+}
+
+.flash-list-grid .flash-info {
+  min-height: 190rpx;
+  box-sizing: border-box;
+}
+
+.flash-list-grid .flash-price {
+  flex-wrap: wrap;
+}
+
 /* 商品网格 */
 .product-grid {
   display: flex;

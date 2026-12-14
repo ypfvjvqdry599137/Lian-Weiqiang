@@ -32,6 +32,20 @@ describe('首页 - 分类区域', () => {
     requestSpy.mockRestore();
   });
 
+  test('多款活动商品都显示在特惠区，推荐区不重复', () => {
+    const app = getApp();
+    const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
+      options.success({ data: { products: [
+        ...Array.from({ length: 5 }, (_, index) => ({ id: index + 1, flash_active: true })),
+        { id: 6, flash_active: false }
+      ] } });
+    });
+    page.loadProducts();
+    expect(page.data.flashProducts.map(product => product.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(page.data.displayProducts.map(product => product.id)).toEqual([6]);
+    requestSpy.mockRestore();
+  });
+
   test('加载地址时保留用户选定的地址', () => {
     const app = getApp();
     app.globalData.selectedAddress = { id: 2, lat: '39.9', lng: '116.1' };
