@@ -62,12 +62,11 @@
         <image class="title-icon" src="/images/icons/fire.svg" />
         <text class="title-text">限时特惠</text>
       </view>
-      <text class="more" bindtap="goToCategory">更多 ></text>
     </view>
-    <scroll-view class="flash-list" scroll-x enable-flex="{{true}}" show-scrollbar="{{false}}">
+    <view class="flash-list">
       <view class="flash-item" wx:for="{{flashProducts}}" wx:key="id" hover-class="card-hover" bindtap="goToDetail" data-id="{{item.id}}">
         <view class="flash-img">
-          <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFit" class="img" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
+          <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFit" class="img" lazy-load="{{true}}" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
           <view wx:else class="img-placeholder">
             <image class="placeholder-icon-img" src="/images/icons/empty-product.svg" mode="aspectFit" />
           </view>
@@ -77,11 +76,16 @@
           <view class="flash-price">
             <text class="price">￥{{item.price}}</text>
             <text class="unit">/ {{item.unit}}</text>
-            <text class="original-price">￥{{item.original_price}}</text>
+          </view>
+          <view class="flash-bottom">
+            <text class="original-price" wx:if="{{item.original_price}}">原价 ￥{{item.original_price}}</text>
+            <view class="add-btn" hover-class="add-btn-hover" catchtap="addToCart" data-id="{{item.id}}" data-has-processing="{{item.has_processing_options}}">
+              <image class="add-btn-icon" src="/images/icons/plus.svg" mode="aspectFit" />
+            </view>
           </view>
         </view>
       </view>
-    </scroll-view>
+    </view>
   </view>
 
   <!-- 加载中 / 推荐商品 / 空状态 -->
@@ -119,9 +123,9 @@
         </view>
       </view>
     </view>
-    <view wx:if="{{!searchKeyword && products.length > displayProducts.length}}" class="product-more" bindtap="goToCategory">查看更多商品 &gt;</view>
+    <view wx:if="{{!searchKeyword && products.length - flashProducts.length > displayProducts.length}}" class="product-more" bindtap="goToCategory">查看更多商品 &gt;</view>
   </view>
-  <view class="empty-state" wx:else>
+  <view class="empty-state" wx:elif="{{searchKeyword || flashProducts.length === 0}}">
     <image class="empty-state-icon" src="/images/icons/empty-product.svg" mode="aspectFit" />
     <text class="empty-state-text">{{searchKeyword ? '没有找到相关商品' : '暂无商品，稍后再来看看吧'}}</text>
   </view>

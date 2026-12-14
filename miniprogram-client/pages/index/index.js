@@ -119,7 +119,7 @@ Page({
       success: (res) => {
         if (res.data && res.data.products) {
           const products = res.data.products;
-          const flashProducts = products.filter(product => product.flash_active).slice(0, 4);
+          const flashProducts = products.filter(product => product.flash_active);
           const displayProducts = this.filterProducts(products, this.data.searchKeyword);
           this.setData({
             products: products,
@@ -140,7 +140,7 @@ Page({
     const normalizedKeyword = (keyword || '').trim().toLowerCase();
 
     if (!normalizedKeyword) {
-      return sourceProducts.slice(0, 20);
+      return sourceProducts.filter(product => !product.flash_active).slice(0, 20);
     }
 
     return sourceProducts.filter((product) => {

@@ -202,11 +202,6 @@
   color: #333;
 }
 
-.more {
-  font-size: 24rpx;
-  color: #999;
-}
-
 .product-more {
   padding: 28rpx 0 8rpx;
   text-align: center;
@@ -217,22 +212,25 @@
 /* 限时特惠 */
 .flash-list {
   display: flex;
-  white-space: nowrap;
+  flex-direction: column;
+  gap: 16rpx;
 }
 
 .flash-item {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 220rpx;
-  margin-right: 16rpx;
-  background: #f5f7fa;
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
   border-radius: 16rpx;
   overflow: hidden;
+  border: 1rpx solid #f0f0f0;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
 }
 
 .flash-img {
-  width: 100%;
+  width: 220rpx;
   height: 220rpx;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #f5f7fa 0%, #e8f5e9 100%);
 }
 
@@ -242,7 +240,11 @@
 }
 
 .flash-info {
-  padding: 16rpx;
+  padding: 16rpx 20rpx;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .flash-name {
@@ -259,6 +261,7 @@
   display: flex;
   align-items: baseline;
   gap: 4rpx;
+  min-width: 0;
 }
 
 .flash-price .price {
@@ -272,15 +275,15 @@
   color: #666;
 }
 
-.flash-price .original-price {
-  margin-left: 8rpx;
-  font-size: 22rpx;
-  color: #999;
-  text-decoration: line-through;
+.flash-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: auto;
 }
 
-.flash-price .original-price {
-  margin-left: 8rpx;
+.flash-bottom .original-price {
   font-size: 22rpx;
   color: #999;
   text-decoration: line-through;

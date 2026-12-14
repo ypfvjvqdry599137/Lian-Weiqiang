@@ -26,6 +26,9 @@ describe('首页 - 分类区域', () => {
     });
     page.loadProducts();
     expect(page.data.flashProducts.map(product => product.id)).toEqual([2]);
+    expect(page.data.displayProducts.map(product => product.id)).toEqual([1, 3]);
+    page.updateSearchResults('活动番茄');
+    expect(page.data.displayProducts.map(product => product.id)).toEqual([2]);
     requestSpy.mockRestore();
   });
 
