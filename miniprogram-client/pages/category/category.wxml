@@ -17,7 +17,7 @@
     <!-- 右侧商品列表 -->
     <scroll-view class="product-wrapper" scroll-y="true" lower-threshold="160" bindscrolltolower="onProductsScrollToLower">
       <view class="product-card" wx:for="{{products}}" wx:key="id" hover-class="card-hover" bindtap="goToDetail" data-id="{{item.id}}">
-        <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFill" class="product-img" lazy-load="{{true}}" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
+        <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFit" class="product-img" lazy-load="{{true}}" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
         <view wx:else class="product-img product-placeholder">
           <image class="placeholder-icon-img" src="/images/icons/empty-product.svg" mode="aspectFit" />
         </view>
