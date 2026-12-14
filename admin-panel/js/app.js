@@ -853,6 +853,30 @@ async function uploadProductImage() {
     }
 }
 
+async function loadProductCategoryOptions(selectedCategoryId = null) {
+    const data = await fetchData('/admin/categories');
+    if (!data || !Array.isArray(data.categories)) return false;
+
+    const select = document.getElementById('product-category-id');
+    select.innerHTML = '<option value="">请选择商品分类</option>';
+    let activeCount = 0;
+    data.categories.forEach(category => {
+        const selected = String(category.id) === String(selectedCategoryId);
+        if (!category.is_active && !selected) return;
+        if (category.is_active) activeCount++;
+        const option = document.createElement('option');
+        option.value = String(category.id);
+        option.textContent = category.name + (category.is_active ? '' : '（已停用）');
+        select.appendChild(option);
+    });
+    select.value = selectedCategoryId == null ? '' : String(selectedCategoryId);
+    if (!activeCount && selectedCategoryId == null) {
+        alert('请先在分类管理中添加并启用商品分类');
+        return false;
+    }
+    return true;
+}
+
 async function showProductModal(productId = null) {
     const modal = document.getElementById('product-modal');
     const title = document.getElementById('product-modal-title');
@@ -873,30 +897,30 @@ async function showProductModal(productId = null) {
     if (productId) {
         title.textContent = '编辑商品';
         const product = await fetchData(`/admin/products/${productId}`);
-        if (product) {
-            document.getElementById('product-id').value = product.id;
-            document.getElementById('product-name').value = product.name;
-            document.getElementById('product-desc').value = product.description;
-            document.getElementById('product-category-id').value = product.category_id;
-            document.getElementById('product-price').value = product.price;
-            document.getElementById('product-original-price').value = product.original_price;
-            document.getElementById('product-flash-enabled').checked = product.flash_price !== null;
-            document.getElementById('product-flash-price').value = product.flash_price || '';
-            document.getElementById('product-flash-start').value = toLocalDateTimeInput(product.flash_start_at);
-            document.getElementById('product-flash-end').value = toLocalDateTimeInput(product.flash_end_at);
-            toggleProductFlashFields();
-            document.getElementById('product-image').value = product.image_url;
-            updateProductImagePreview(product.image_url);
-            document.getElementById('product-unit').value = product.unit;
-            document.getElementById('product-stock').value = product.total_stock;
-            document.getElementById('product-warning-stock').value = product.warning_stock;
-            document.getElementById('product-preorder').checked = !!product.is_preorder;
-            document.getElementById('product-preorder-note').value = product.preorder_note || '';
-            document.getElementById('product-processing-options').value = formatProcessingOptionsText(product.processing_options);
-            document.getElementById('product-recommend').checked = product.is_recommend;
-            document.getElementById('product-active').checked = product.is_active;
-        }
+        if (!product) return;
+        if (!await loadProductCategoryOptions(product.category_id)) return;
+        document.getElementById('product-id').value = product.id;
+        document.getElementById('product-name').value = product.name;
+        document.getElementById('product-desc').value = product.description;
+        document.getElementById('product-price').value = product.price;
+        document.getElementById('product-original-price').value = product.original_price;
+        document.getElementById('product-flash-enabled').checked = product.flash_price !== null;
+        document.getElementById('product-flash-price').value = product.flash_price || '';
+        document.getElementById('product-flash-start').value = toLocalDateTimeInput(product.flash_start_at);
+        document.getElementById('product-flash-end').value = toLocalDateTimeInput(product.flash_end_at);
+        toggleProductFlashFields();
+        document.getElementById('product-image').value = product.image_url;
+        updateProductImagePreview(product.image_url);
+        document.getElementById('product-unit').value = product.unit;
+        document.getElementById('product-stock').value = product.total_stock;
+        document.getElementById('product-warning-stock').value = product.warning_stock;
+        document.getElementById('product-preorder').checked = !!product.is_preorder;
+        document.getElementById('product-preorder-note').value = product.preorder_note || '';
+        document.getElementById('product-processing-options').value = formatProcessingOptionsText(product.processing_options);
+        document.getElementById('product-recommend').checked = product.is_recommend;
+        document.getElementById('product-active').checked = product.is_active;
     } else {
+        if (!await loadProductCategoryOptions()) return;
         title.textContent = '添加商品';
     }
     showModal('product-modal');
@@ -957,13 +981,18 @@ function toggleProductFlashFields() {
 
 document.getElementById('product-form').addEventListener('submit', async function(event) {
     event.preventDefault();
+    const categoryId = Number(document.getElementById('product-category-id').value);
+    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+        alert('请选择商品分类');
+        return;
+    }
     const productId = document.getElementById('product-id').value;
     const method = productId ? 'PUT' : 'POST';
     const url = productId ? `/admin/products/${productId}` : '/admin/products';
     const data = {
         name: document.getElementById('product-name').value,
         description: document.getElementById('product-desc').value,
-        category_id: document.getElementById('product-category-id').value || null,
+        category_id: categoryId,
         price: parseFloat(document.getElementById('product-price').value),
         original_price: parseFloat(document.getElementById('product-original-price').value) || null,
         image_url: document.getElementById('product-image').value || null,
