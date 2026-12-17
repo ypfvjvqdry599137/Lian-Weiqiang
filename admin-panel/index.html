@@ -65,11 +65,19 @@
                     <h2>📦 商品管理</h2>
                     <button class="btn btn-primary" onclick="showProductModal()">+ 添加商品</button>
                 </div>
+                <div class="product-filters">
+                    <div class="product-status-tabs" aria-label="商品状态">
+                        <button type="button" class="btn btn-sm btn-primary" data-product-status="active" aria-pressed="true" onclick="setProductStatusFilter('active')">上架中 <span id="products-active-count">0</span></button>
+                        <button type="button" class="btn btn-sm" data-product-status="inactive" aria-pressed="false" onclick="setProductStatusFilter('inactive')">已下架 <span id="products-inactive-count">0</span></button>
+                        <button type="button" class="btn btn-sm" data-product-status="all" aria-pressed="false" onclick="setProductStatusFilter('all')">全部</button>
+                    </div>
+                    <input type="search" id="products-search" aria-label="搜索商品" placeholder="搜索商品名称或 ID" oninput="renderProducts()">
+                </div>
                 <div class="product-bulk-actions">
                     <label><input type="checkbox" id="products-select-all" onchange="toggleProductSelection(this.checked)"> 全选当前商品</label>
                     <span id="products-selected-count" aria-live="polite">已选 0 个</span>
-                    <button type="button" id="products-batch-delete" class="btn btn-danger" onclick="batchDeleteProducts()" disabled>批量删除</button>
-                    <span class="product-bulk-hint">删除仅下架商品，不影响历史订单和已上传图片</span>
+                    <button type="button" id="products-batch-delete" class="btn btn-danger" onclick="batchDeleteProducts()" disabled>批量下架</button>
+                    <span class="product-bulk-hint">下架不影响历史订单和已上传图片</span>
                 </div>
                 <div id="products-list" class="data-list"></div>
             </div>

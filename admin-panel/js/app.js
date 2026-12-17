@@ -587,6 +587,9 @@ async function loadDashboardStats() {
 
 // ==================== 商品管理 (Products) ====================
 
+let adminProducts = [];
+let productStatusFilter = 'active';
+
 function getSelectedProductIds() {
     return Array.from(document.querySelectorAll('.product-select:checked'))
         .map(input => Number(input.value));
@@ -611,17 +614,46 @@ function toggleProductSelection(checked) {
 }
 
 async function loadProducts() {
-    const productsData = await fetchData('/admin/products?is_active=true');
+    const productsData = await fetchData('/admin/products');
     const productsList = document.getElementById('products-list');
-    productsList.innerHTML = '';
+    if (!productsData || !Array.isArray(productsData.products)) {
+        productsList.innerHTML = '<div class="empty-state">商品加载失败，请稍后重试</div>';
+        return;
+    }
+    adminProducts = productsData.products;
+    document.getElementById('products-active-count').textContent = adminProducts.filter(product => product.is_active).length;
+    document.getElementById('products-inactive-count').textContent = adminProducts.filter(product => !product.is_active).length;
+    renderProducts();
+}
 
-    if (productsData && productsData.products) {
-        productsData.products.forEach(product => {
+function setProductStatusFilter(status) {
+    if (!['active', 'inactive', 'all'].includes(status)) return;
+    productStatusFilter = status;
+    document.querySelectorAll('[data-product-status]').forEach(button => {
+        const selected = button.dataset.productStatus === status;
+        button.classList.toggle('btn-primary', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
+    renderProducts();
+}
+
+function renderProducts() {
+    const productsList = document.getElementById('products-list');
+    const keyword = document.getElementById('products-search').value.trim().toLocaleLowerCase();
+    const visible = adminProducts.filter(product =>
+        (productStatusFilter === 'all' || product.is_active === (productStatusFilter === 'active')) &&
+        (!keyword || String(product.name || '').toLocaleLowerCase().includes(keyword) || String(product.id).includes(keyword))
+    );
+    productsList.innerHTML = '';
+    if (!visible.length) {
+        productsList.innerHTML = '<div class="empty-state">' + (keyword ? '没有找到匹配的商品' : productStatusFilter === 'inactive' ? '暂无已下架商品' : '暂无商品') + '</div>';
+    } else {
+        visible.forEach(product => {
             const card = document.createElement('div');
             card.classList.add('data-card');
             card.innerHTML =
                 '<div class="data-card-content">' +
-                    '<h4>' + escapeHtml(product.name) + '</h4>' +
+                    '<h4>' + escapeHtml(product.name) + ' <span class="product-status ' + (product.is_active ? 'product-status-active' : 'product-status-inactive') + '">' + (product.is_active ? '上架中' : '已下架') + '</span></h4>' +
                     '<p>' + escapeHtml(product.description || '无描述') + '</p>' +
                     '<p class="price">¥' + escapeHtml(product.price) + ' / ' + escapeHtml(product.unit) + '</p>' +
                     (product.flash_price ? '<p>限时特惠：¥' + escapeHtml(product.flash_price) + '，' + escapeHtml(product.flash_active ? '进行中' : '未开始或已结束') + '</p>' : '') +
@@ -635,10 +667,12 @@ async function loadProducts() {
                     '<p>库存: ' + escapeHtml(product.available_stock) + '</p>' +
                 '</div>' +
                 '<div class="data-card-actions">' +
-                    '<input type="checkbox" class="product-select" value="' + product.id + '" onchange="syncProductSelection()" aria-label="选择' + escapeHtml(product.name) + '">' +
+                    (product.is_active ? '<input type="checkbox" class="product-select" value="' + product.id + '" onchange="syncProductSelection()" aria-label="选择' + escapeHtml(product.name) + '">' : '') +
                     '<button class="btn btn-sm btn-primary" onclick="showProductIngredientsModal(' + product.id + ')">配置原料</button>' +
                     '<button class="btn btn-sm btn-success" onclick="showProductModal(' + product.id + ')">编辑</button>' +
-                    '<button class="btn btn-sm btn-danger" onclick="deleteProduct(' + product.id + ')">删除</button>' +
+                    (product.is_active
+                        ? '<button class="btn btn-sm btn-danger" onclick="setProductActive(' + product.id + ', false)">下架</button>'
+                        : '<button class="btn btn-sm btn-primary" onclick="setProductActive(' + product.id + ', true)">重新上架</button>') +
                 '</div>';
             productsList.appendChild(card);
         });
@@ -1023,21 +1057,20 @@ document.getElementById('product-form').addEventListener('submit', async functio
     }
 });
 
-async function deleteProduct(productId) {
-    if (confirm('确定要删除此商品吗？')) {
-        const result = await fetchData(`/admin/products/${productId}`, 'DELETE', null, true);
-        if (result) {
-            alert('商品删除成功！');
-            await loadProducts();
-            await loadDashboardStats();
-        }
-    }
+async function setProductActive(productId, isActive) {
+    const product = adminProducts.find(item => item.id === productId);
+    if (!product || product.is_active === isActive) return;
+    if (!isActive && !confirm(`确定下架“${product.name}”吗？下架后小程序将不再展示此商品。`)) return;
+    const result = await fetchData(`/admin/products/${productId}`, 'PUT', { is_active: isActive }, true);
+    if (!result) return;
+    await loadProducts();
+    await loadDashboardStats();
 }
 
 async function batchDeleteProducts() {
     const ids = getSelectedProductIds();
     if (!ids.length) return;
-    if (!confirm(`确定要批量删除选中的 ${ids.length} 个商品吗？\n此操作只会下架商品，不删除历史订单或已上传图片。`)) return;
+    if (!confirm(`确定要批量下架选中的 ${ids.length} 个商品吗？\n下架不影响历史订单或已上传图片。`)) return;
 
     const button = document.getElementById('products-batch-delete');
     button.disabled = true;

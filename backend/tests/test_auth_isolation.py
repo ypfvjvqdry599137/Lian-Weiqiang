@@ -138,6 +138,21 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertIn('已下架', checkout.get_json()['message'])
         self.assertEqual(OrderMaster.query.count(), 1)
 
+    def test_admin_can_find_and_restore_inactive_product(self):
+        product = Product.query.first()
+        token = self.client.post('/admin/auth/login', json={'password': 'admin-test-password'}).get_json()['token']
+        headers = {'Authorization': f'Bearer {token}'}
+
+        self.assertEqual(self.client.delete(f'/admin/products/{product.id}', headers=headers).status_code, 200)
+        listed = self.client.get('/admin/products', headers=headers).get_json()['products']
+        self.assertEqual([(item['id'], item['is_active']) for item in listed], [(product.id, False)])
+        self.assertEqual(self.client.get('/admin/products?is_active=true', headers=headers).get_json()['products'], [])
+
+        restored = self.client.put(f'/admin/products/{product.id}', headers=headers, json={'is_active': True})
+        self.assertEqual(restored.status_code, 200)
+        self.assertTrue(db.session.get(Product, product.id).is_active)
+        self.assertEqual(self.client.get('/admin/products?is_active=true', headers=headers).get_json()['products'][0]['id'], product.id)
+
     def test_order_status_labels_are_readable_in_list_and_detail(self):
         labels = {
             10: '待付款', 20: '待配货', 30: '配送中',

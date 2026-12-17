@@ -275,6 +275,48 @@ h2 {
     font-size: 13px;
 }
 
+.product-filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.product-status-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#products-search {
+    width: min(100%, 320px);
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.product-status {
+    display: inline-block;
+    vertical-align: middle;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.product-status-active {
+    color: #237b2b;
+    background: #e9f6e9;
+}
+
+.product-status-inactive {
+    color: #666;
+    background: #eee;
+}
+
 .btn-success {
     background: #2196F3;
     color: white;
