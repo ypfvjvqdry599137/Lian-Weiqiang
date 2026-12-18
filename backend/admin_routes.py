@@ -1963,7 +1963,7 @@ def get_products():
     if is_active is not None:
         query = query.filter_by(is_active=is_active.lower() == 'true')
 
-    products = query.order_by(Product.sort_order.desc(), Product.id.desc()).all()
+    products = query.order_by(Product.sort_order.desc(), Product.sales_count.desc(), Product.id.desc()).all()
     output = []
     for product in products:
         output.append({
@@ -1987,6 +1987,28 @@ def get_products():
             'available_stock': (product.stock.total_stock - product.stock.lock_stock) if product.stock else 0
         })
     return jsonify({"products": output}), 200
+
+@admin_bp.route('/products/reorder', methods=['POST'])
+def reorder_products():
+    from models import Product
+
+    data = request.get_json(silent=True)
+    ids = data.get('ids') if isinstance(data, dict) else None
+    if (not isinstance(ids, list) or not 1 <= len(ids) <= 2000
+            or any(type(item) is not int or item <= 0 for item in ids)
+            or len(set(ids)) != len(ids)):
+        return jsonify({'message': '商品排序数据无效'}), 400
+
+    active_products = Product.query.filter_by(is_active=True).with_for_update().all()
+    if {product.id for product in active_products} != set(ids):
+        db.session.rollback()
+        return jsonify({'message': '商品列表已变化，请刷新后重试'}), 409
+
+    by_id = {product.id: product for product in active_products}
+    for position, product_id in enumerate(ids):
+        by_id[product_id].sort_order = len(ids) - position
+    db.session.commit()
+    return jsonify({'message': '商品排序已保存'}), 200
 
 @admin_bp.route('/products/<int:product_id>', methods=['GET'])
 def get_product(product_id):

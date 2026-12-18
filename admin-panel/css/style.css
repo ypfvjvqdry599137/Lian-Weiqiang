@@ -317,6 +317,39 @@ h2 {
     background: #eee;
 }
 
+.product-order-hint {
+    color: #666;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 14px;
+}
+
+.product-order-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.product-order-controls label {
+    color: #555;
+    font-size: 13px;
+}
+
+.product-order-controls input {
+    width: 58px;
+    min-height: 32px;
+    padding: 4px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.product-order-controls .btn {
+    min-width: 36px;
+}
+
 .btn-success {
     background: #2196F3;
     color: white;

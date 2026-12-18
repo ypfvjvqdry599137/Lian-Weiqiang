@@ -589,6 +589,7 @@ async function loadDashboardStats() {
 
 let adminProducts = [];
 let productStatusFilter = 'active';
+let productReorderSaving = false;
 
 function getSelectedProductIds() {
     return Array.from(document.querySelectorAll('.product-select:checked'))
@@ -640,6 +641,8 @@ function setProductStatusFilter(status) {
 function renderProducts() {
     const productsList = document.getElementById('products-list');
     const keyword = document.getElementById('products-search').value.trim().toLocaleLowerCase();
+    const activeProducts = adminProducts.filter(product => product.is_active);
+    const positions = new Map(activeProducts.map((product, index) => [product.id, index + 1]));
     const visible = adminProducts.filter(product =>
         (productStatusFilter === 'all' || product.is_active === (productStatusFilter === 'active')) &&
         (!keyword || String(product.name || '').toLocaleLowerCase().includes(keyword) || String(product.id).includes(keyword))
@@ -665,6 +668,15 @@ function renderProducts() {
                           '</p>'
                         : '') +
                     '<p>库存: ' + escapeHtml(product.available_stock) + '</p>' +
+                    (product.is_active ?
+                        '<div class="product-order-controls">' +
+                            '<label for="product-order-' + product.id + '">展示位置</label>' +
+                            '<input type="number" id="product-order-' + product.id + '" min="1" max="' + activeProducts.length + '" step="1" value="' + positions.get(product.id) + '" aria-label="' + escapeHtml(product.name) + '的展示位置">' +
+                            '<button type="button" class="btn btn-sm" onclick="moveProductToPosition(' + product.id + ')">移动</button>' +
+                            '<button type="button" class="btn btn-sm" onclick="shiftProduct(' + product.id + ', -1)" aria-label="上移' + escapeHtml(product.name) + '"' + (positions.get(product.id) === 1 ? ' disabled' : '') + '>↑</button>' +
+                            '<button type="button" class="btn btn-sm" onclick="shiftProduct(' + product.id + ', 1)" aria-label="下移' + escapeHtml(product.name) + '"' + (positions.get(product.id) === activeProducts.length ? ' disabled' : '') + '>↓</button>' +
+                            '<button type="button" class="btn btn-sm" onclick="moveProduct(' + product.id + ', 1)"' + (positions.get(product.id) === 1 ? ' disabled' : '') + '>置顶</button>' +
+                        '</div>' : '') +
                 '</div>' +
                 '<div class="data-card-actions">' +
                     (product.is_active ? '<input type="checkbox" class="product-select" value="' + product.id + '" onchange="syncProductSelection()" aria-label="选择' + escapeHtml(product.name) + '">' : '') +
@@ -678,6 +690,39 @@ function renderProducts() {
         });
     }
     syncProductSelection();
+}
+
+function moveProductToPosition(productId) {
+    const input = document.getElementById('product-order-' + productId);
+    if (!input) return;
+    const position = Number(input.value);
+    if (!Number.isSafeInteger(position) || position < 1 || position > adminProducts.filter(product => product.is_active).length) {
+        alert('请输入有效的展示位置');
+        return;
+    }
+    moveProduct(productId, position);
+}
+
+function shiftProduct(productId, offset) {
+    const activeProducts = adminProducts.filter(product => product.is_active);
+    const index = activeProducts.findIndex(product => product.id === productId);
+    if (index !== -1) moveProduct(productId, index + 1 + offset);
+}
+
+async function moveProduct(productId, position) {
+    if (productReorderSaving) return;
+    const ids = adminProducts.filter(product => product.is_active).map(product => product.id);
+    const currentIndex = ids.indexOf(productId);
+    if (currentIndex === -1 || position < 1 || position > ids.length || currentIndex === position - 1) return;
+    ids.splice(currentIndex, 1);
+    ids.splice(position - 1, 0, productId);
+    productReorderSaving = true;
+    try {
+        const result = await fetchData('/admin/products/reorder', 'POST', { ids }, true);
+        if (result) await loadProducts();
+    } finally {
+        productReorderSaving = false;
+    }
 }
 
 let flashSaleProducts = [];

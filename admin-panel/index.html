@@ -73,6 +73,7 @@
                     </div>
                     <input type="search" id="products-search" aria-label="搜索商品" placeholder="搜索商品名称或 ID" oninput="renderProducts()">
                 </div>
+                <p class="product-order-hint">展示顺序从第 1 位开始；点击“置顶”或上下箭头即可调整，也可输入位置后点“移动”。首页推荐会跳过正在进行限时特惠的商品。</p>
                 <div class="product-bulk-actions">
                     <label><input type="checkbox" id="products-select-all" onchange="toggleProductSelection(this.checked)"> 全选当前商品</label>
                     <span id="products-selected-count" aria-live="polite">已选 0 个</span>

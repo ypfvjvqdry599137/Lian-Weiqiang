@@ -153,6 +153,26 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertTrue(db.session.get(Product, product.id).is_active)
         self.assertEqual(self.client.get('/admin/products?is_active=true', headers=headers).get_json()['products'][0]['id'], product.id)
 
+    def test_product_reorder_controls_client_display_order(self):
+        first = Product.query.first()
+        second = Product(name='second', price=Decimal('3.00'), unit='份', is_active=True, sales_count=12)
+        third = Product(name='third', price=Decimal('4.00'), unit='份', is_active=True, sales_count=5)
+        inactive = Product(name='inactive', price=Decimal('5.00'), unit='份', is_active=False)
+        db.session.add_all((second, third, inactive))
+        db.session.commit()
+        token = self.client.post('/admin/auth/login', json={'password': 'admin-test-password'}).get_json()['token']
+        headers = {'Authorization': f'Bearer {token}'}
+        url = '/admin/products/reorder'
+
+        self.assertEqual(self.client.post(url, json={'ids': [first.id, second.id, third.id]}).status_code, 401)
+        self.assertEqual(self.client.post(url, headers=headers, json={'ids': [first.id, first.id]}).status_code, 400)
+        self.assertEqual(self.client.post(url, headers=headers, json={'ids': [first.id, second.id]}).status_code, 409)
+        order = [first.id, third.id, second.id]
+        self.assertEqual(self.client.post(url, headers=headers, json={'ids': order}).status_code, 200)
+        self.assertEqual([item['id'] for item in self.client.get('/admin/products?is_active=true', headers=headers).get_json()['products']], order)
+        self.assertEqual([item['id'] for item in self.client.get('/client/products').get_json()['products']], order)
+        self.assertFalse(db.session.get(Product, inactive.id).is_active)
+
     def test_order_status_labels_are_readable_in_list_and_detail(self):
         labels = {
             10: '待付款', 20: '待配货', 30: '配送中',
