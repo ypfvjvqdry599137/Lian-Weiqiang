@@ -104,22 +104,37 @@ App({
   },
 
   async payWechatOrder(orderSn) {
-    wx.showLoading({ title: '支付中...' });
-
     try {
       await this.ensureWechatUser();
 
-      const payment = await new Promise((resolve, reject) => {
+      const prepay = await new Promise((resolve, reject) => {
         this.request({
           url: `/client/orders/${orderSn}/wechat-pay`,
           method: 'POST',
-          success: (res) => {
-            const data = res.data || {};
-            resolve(data.payment || data);
-          },
+          success: (res) => resolve(res.data || {}),
           fail: reject
         });
       });
+
+      const schedule = prepay.delivery_schedule;
+      if (schedule && schedule.enabled) {
+        const confirmed = await new Promise((resolve, reject) => {
+          wx.showModal({
+            title: '配送时间提醒',
+            content: `当前预计：${schedule.promise}。每日 ${schedule.cutoff_time} 截单，截单后付款安排次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送；凌晨付款安排当天上午。以付款成功时间为准。`,
+            confirmText: '继续支付',
+            cancelText: '暂不支付',
+            success: (res) => resolve(Boolean(res.confirm)),
+            fail: reject
+          });
+        });
+        if (!confirmed) {
+          throw { errMsg: 'requestPayment:fail cancel' };
+        }
+      }
+
+      wx.showLoading({ title: '支付中...' });
+      const payment = prepay.payment || prepay;
 
       await new Promise((resolve, reject) => {
         wx.requestPayment({

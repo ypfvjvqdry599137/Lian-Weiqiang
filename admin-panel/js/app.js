@@ -1353,11 +1353,23 @@ async function loadDeliveryZones() {
 
 async function loadDeliverySchedule() {
     const schedule = await fetchData('/admin/delivery-schedule');
-    if (!schedule) return;
+    if (!schedule) {
+        updateDeliveryScheduleStatus(`读取截单设置失败：${window.lastFetchError || '请重试'}`, true);
+        return;
+    }
     document.getElementById('schedule-enabled').checked = Boolean(schedule.enabled);
-    document.getElementById('schedule-cutoff').value = schedule.cutoff_time || '';
-    document.getElementById('schedule-morning-start').value = schedule.morning_start || '';
-    document.getElementById('schedule-morning-end').value = schedule.morning_end || '';
+    document.getElementById('schedule-cutoff').value = schedule.cutoff_time || '18:00';
+    document.getElementById('schedule-morning-start').value = schedule.morning_start || '08:00';
+    document.getElementById('schedule-morning-end').value = schedule.morning_end || '10:00';
+    updateDeliveryScheduleStatus(schedule.enabled
+        ? `已启用：每日 ${schedule.cutoff_time} 截单，次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送。`
+        : '当前未启用。请勾选“启用截单规则”、设置时间并保存，结算页才会显示配送安排。');
+}
+
+function updateDeliveryScheduleStatus(message, isError = false) {
+    const status = document.getElementById('delivery-schedule-status');
+    status.textContent = message;
+    status.style.color = isError ? '#c62828' : '#28783b';
 }
 
 document.getElementById('delivery-schedule-form').addEventListener('submit', async function(event) {
@@ -1369,10 +1381,22 @@ document.getElementById('delivery-schedule-form').addEventListener('submit', asy
         morning_start: document.getElementById('schedule-morning-start').value,
         morning_end: document.getElementById('schedule-morning-end').value,
     };
+    if (enabled) {
+        if (!data.cutoff_time || !data.morning_start || !data.morning_end) {
+            updateDeliveryScheduleStatus('请填写截单时间和次日上午配送的开始、结束时间。', true);
+            return;
+        }
+        if (data.morning_start >= data.morning_end || data.morning_end > '12:00' || data.cutoff_time <= data.morning_end) {
+            updateDeliveryScheduleStatus('配送结束须晚于开始且不晚于 12:00；截单时间须晚于配送结束时间。', true);
+            return;
+        }
+    }
+    updateDeliveryScheduleStatus('正在保存…');
     const result = await fetchData('/admin/delivery-schedule', 'PUT', data);
     if (result) {
-        alert('截单设置已保存');
         await loadDeliverySchedule();
+    } else {
+        updateDeliveryScheduleStatus(`保存失败：${window.lastFetchError || '请重试'}`, true);
     }
 });
 

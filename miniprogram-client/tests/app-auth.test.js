@@ -62,4 +62,47 @@ describe('App authenticated requests', () => {
     expect(wx.request).toHaveBeenCalledTimes(3);
     expect(app.globalData.authToken).toBe('renewed-token');
   });
+
+  test('payment shows next-morning delivery arrangement before opening WeChat payment', async () => {
+    wx.showModal.mockImplementation(({ success }) => success({ confirm: true }));
+    wx.requestPayment.mockImplementation(({ success }) => success({}));
+    wx.request.mockImplementation(({ url, success }) => {
+      if (url.endsWith('/wechat-pay')) {
+        success({ statusCode: 200, data: {
+          payment: { package: 'prepay_id=test' },
+          delivery_schedule: {
+            enabled: true,
+            promise: '2026-11-18 08:00–10:00 配送',
+            cutoff_time: '18:00',
+            morning_start: '08:00',
+            morning_end: '10:00'
+          }
+        } });
+      } else {
+        success({ statusCode: 200, data: { order_status: 20 } });
+      }
+    });
+    await app.payWechatOrder('ORDER-1');
+    expect(wx.showModal).toHaveBeenCalledWith(expect.objectContaining({
+      title: '配送时间提醒',
+      content: expect.stringContaining('2026-11-18 08:00–10:00 配送')
+    }));
+    expect(wx.requestPayment).toHaveBeenCalledWith(expect.objectContaining({ package: 'prepay_id=test' }));
+    expect(wx.request.mock.calls.map(([request]) => request.url)).toEqual([
+      'https://xianpeiju.site/client/orders/ORDER-1/wechat-pay',
+      'https://xianpeiju.site/client/orders/ORDER-1/pay'
+    ]);
+  });
+
+  test('declining delivery arrangement does not open WeChat payment', async () => {
+    wx.showModal.mockImplementation(({ success }) => success({ cancel: true }));
+    wx.request.mockImplementation(({ success }) => success({ statusCode: 200, data: {
+      payment: { package: 'prepay_id=test' },
+      delivery_schedule: { enabled: true, promise: '次日上午配送', cutoff_time: '18:00',
+        morning_start: '08:00', morning_end: '10:00' }
+    } }));
+    await expect(app.payWechatOrder('ORDER-2')).rejects.toEqual({ errMsg: 'requestPayment:fail cancel' });
+    expect(wx.requestPayment).not.toHaveBeenCalled();
+    expect(wx.request).toHaveBeenCalledTimes(1);
+  });
 });

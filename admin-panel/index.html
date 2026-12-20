@@ -145,17 +145,18 @@
                             </div>
                             <div class="form-group">
                                 <label for="schedule-cutoff">每日截单时间（北京时间）</label>
-                                <input type="time" id="schedule-cutoff">
+                                <input type="time" id="schedule-cutoff" value="18:00">
                             </div>
                             <div class="form-group">
                                 <label for="schedule-morning-start">次日上午配送开始</label>
-                                <input type="time" id="schedule-morning-start">
+                                <input type="time" id="schedule-morning-start" value="08:00">
                             </div>
                             <div class="form-group">
                                 <label for="schedule-morning-end">次日上午配送结束</label>
-                                <input type="time" id="schedule-morning-end">
+                                <input type="time" id="schedule-morning-end" value="10:00">
                             </div>
                             <button type="submit" class="btn btn-primary">保存截单设置</button>
+                            <p id="delivery-schedule-status" role="status" aria-live="polite">正在读取截单设置…</p>
                         </form>
                     </div>
                 </div>
@@ -807,6 +808,6 @@
             </div>
         </div>
     </div>
-    <script src="/admin-panel/js/app.js"></script>
+    <script src="/admin-panel/js/app.js?v=delivery-schedule-2"></script>
 </body>
 </html>

@@ -916,7 +916,8 @@ def finalize_paid_order(order, transaction_id=None, success_time=None):
         'message': '支付成功' if changed else '订单已支付',
         'order_sn': order.order_sn,
         'transaction_id': order.transaction_id,
-        'order_status': order.order_status
+        'order_status': order.order_status,
+        'delivery_promise': order.delivery_promise,
     })
 
 
@@ -1002,7 +1003,8 @@ def create_wechat_pay(order_sn):
     return jsonify({
         'order_sn': order.order_sn,
         'prepay_id': payment['prepay_id'],
-        'payment': payment['payment']
+        'payment': payment['payment'],
+        'delivery_schedule': delivery_preview(current_schedule(), order.zone),
     })
 
 
@@ -1020,7 +1022,8 @@ def pay_order(order_sn):
             'message': '订单已支付',
             'order_sn': order.order_sn,
             'transaction_id': order.transaction_id,
-            'order_status': order.order_status
+            'order_status': order.order_status,
+            'delivery_promise': order.delivery_promise,
         })
 
     if order.order_status != 10:

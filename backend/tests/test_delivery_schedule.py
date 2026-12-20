@@ -19,7 +19,7 @@ from auth import issue_token
 from client_routes import client_bp, mark_order_paid
 from delivery_schedule import delivery_promise, validate_schedule
 from extensions import db
-from models import DeliverySchedule, DeliveryZone, OrderMaster, User
+from models import ClientIdentity, DeliverySchedule, DeliveryZone, OrderMaster, User
 
 
 class DeliveryScheduleTest(unittest.TestCase):
@@ -101,6 +101,28 @@ class DeliveryScheduleTest(unittest.TestCase):
         self.assertEqual(order.paid_at, datetime(2026, 11, 17, 10, 0))
         schedule.cutoff_time = '19:00'
         self.assertEqual(order.delivery_promise, '2026-11-18 08:00–10:00 配送')
+
+    def test_prepay_returns_current_delivery_arrangement(self):
+        schedule = DeliverySchedule(id=1, is_enabled=True, cutoff_time='18:00',
+                                    morning_start='08:00', morning_end='10:00')
+        user = User(openid='prepay-schedule-user')
+        db.session.add_all((schedule, user))
+        db.session.flush()
+        db.session.add(ClientIdentity(openid=user.openid, user_id=user.id))
+        db.session.add(OrderMaster(order_sn='PREPAY-SCHEDULE', user_id=user.id,
+                                   zone_id=self.zone.id, order_status=10,
+                                   final_amount=Decimal('20.00')))
+        db.session.commit()
+        headers = {'Authorization': f'Bearer {issue_token("client", user.id, user.openid)}'}
+        with patch('wechat_pay_support.create_jsapi_prepay', return_value={
+            'prepay_id': 'test-prepay', 'payment': {'package': 'prepay_id=test-prepay'},
+        }):
+            response = self.client.post('/client/orders/PREPAY-SCHEDULE/wechat-pay', headers=headers)
+        self.assertEqual(response.status_code, 200)
+        arrangement = response.get_json()['delivery_schedule']
+        self.assertTrue(arrangement['enabled'])
+        self.assertEqual(arrangement['cutoff_time'], '18:00')
+        self.assertTrue(arrangement['promise'])
 
     def test_invalid_times(self):
         for values in (
