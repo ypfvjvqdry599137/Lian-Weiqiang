@@ -22,6 +22,7 @@ PUBLIC_CLIENT_ENDPOINTS = {
     'client.wechat_login',
     'client.wechat_pay_notify',
     'client.get_delivery_zones',
+    'client.get_home_content',
     'client.check_delivery',
     'client.get_categories',
     'client.get_products',
@@ -50,6 +51,12 @@ def authenticate_client():
 
 def current_client_user():
     return g.client_user
+
+
+@client_bp.route('/home-content', methods=['GET'])
+def get_home_content():
+    from home_content import get_home_content as load_home_content, home_content_payload
+    return jsonify(home_content_payload(load_home_content()))
 
 
 def stringify_decimal(value):

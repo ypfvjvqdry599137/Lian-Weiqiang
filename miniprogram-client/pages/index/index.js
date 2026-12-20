@@ -1,5 +1,24 @@
 const app = getApp();
 const { HOME_TITLE, SHARE_COVER, showPublicShareMenu } = require('../../utils/share');
+const DEFAULT_HOME_BANNER = 'https://xianpeiju.site/admin-panel/images/home-default.jpg';
+const DEFAULT_QUICK_NAV = [
+  { id: 1, name: '新鲜蔬菜', icon: '/images/icons/cat-vegetable.svg', bg: '#ffffff', isPhoto: false },
+  { id: 2, name: '时令水果', icon: '/images/icons/cat-fruit.svg', bg: '#ffffff', isPhoto: false },
+  { id: 3, name: '肉禽蛋奶', icon: '/images/icons/cat-meat.svg', bg: '#ffffff', isPhoto: false },
+  { id: 4, name: '海鲜水产', icon: '/images/icons/cat-seafood.svg', bg: '#ffffff', isPhoto: false },
+  { id: 5, name: '粮油调味', icon: '/images/icons/cat-grain.svg', bg: '#ffffff', isPhoto: false },
+  { id: 0, name: '更多分类', icon: '/images/icons/cat-more.svg', bg: '#ffffff', isPhoto: false, isMore: true }
+];
+
+function fallbackCategoryIcon(name) {
+  const value = String(name || '');
+  if (/蔬菜|青菜/.test(value)) return '/images/icons/cat-vegetable.svg';
+  if (/水果/.test(value)) return '/images/icons/cat-fruit.svg';
+  if (/肉|禽|蛋|奶/.test(value)) return '/images/icons/cat-meat.svg';
+  if (/海鲜|水产|鱼|虾/.test(value)) return '/images/icons/cat-seafood.svg';
+  if (/粮|油|调味/.test(value)) return '/images/icons/cat-grain.svg';
+  return '/images/icons/cat-more.svg';
+}
 
 
 Page({
@@ -14,18 +33,12 @@ Page({
     searchKeyword: '',
     searchFocused: false,
     displayProducts: [],
-    quickNavItems: [
-      { id: 1, name: '新鲜蔬菜', icon: '/images/icons/cat-vegetable.svg', bg: '#ffffff', isPhoto: false },
-      { id: 2, name: '时令水果', icon: '/images/icons/cat-fruit.svg', bg: '#ffffff', isPhoto: false },
-      { id: 3, name: '肉禽蛋奶', icon: '/images/icons/cat-meat.svg', bg: '#ffffff', isPhoto: false },
-      { id: 4, name: '海鲜水产', icon: '/images/icons/cat-seafood.svg', bg: '#ffffff', isPhoto: false },
-      { id: 5, name: '粮油调味', icon: '/images/icons/cat-grain.svg', bg: '#ffffff', isPhoto: false },
-      { id: 6, name: '更多分类', icon: '/images/icons/cat-more.svg', bg: '#ffffff', isPhoto: false }
-    ]
+    bannerUrl: DEFAULT_HOME_BANNER,
+    announcement: '',
+    quickNavItems: DEFAULT_QUICK_NAV
   },
 
   onLoad() {
-    this.loadCategories();
     this.loadProducts();
     // 从全局状态中读取保存的地址
     if (app.globalData.selectedAddress) {
@@ -37,12 +50,33 @@ Page({
     this.loadAddresses();
   },
 
+  loadHomeContent() {
+    app.request({
+      url: '/client/home-content',
+      success: (res) => {
+        const content = res.data || {};
+        this.setData({
+          bannerUrl: content.banner_url || DEFAULT_HOME_BANNER,
+          announcement: content.announcement || ''
+        });
+      }
+    });
+  },
+
+  onBannerImageError() {
+    if (this.data.bannerUrl !== DEFAULT_HOME_BANNER) {
+      this.setData({ bannerUrl: DEFAULT_HOME_BANNER });
+    }
+  },
+
   onShow() {
     showPublicShareMenu();
     // 页面显示时刷新购物车数据
     app.updateCartCount((info) => {
       this.setData({ cartCount: info.count, cartTotalPrice: info.totalPrice });
     });
+    this.loadHomeContent();
+    this.loadCategories();
     // 更新地址信息
     if (app.globalData.selectedAddress) {
       this.setData({ selectedAddress: app.globalData.selectedAddress });
@@ -71,7 +105,7 @@ Page({
     });
   },
 
-  // 加载分类列表（用后端分类名覆盖 fallback，图标保留本地图片）
+  // 分类名称、顺序和图片均来自后台；未上传图片时使用本地图标。
   loadCategories() {
     app.request({
       url: '/client/categories',
@@ -80,31 +114,32 @@ Page({
           ? res.data.categories
           : [];
 
-        if (categories.length === 0) {
-          return;
-        }
-
-        const fallbackItems = this.data.quickNavItems.slice(0, 5);
-        const quickNavItems = fallbackItems.map((fallbackItem, index) => {
-          const category = categories[index];
-          if (!category) {
-            return fallbackItem;
-          }
-
+        const moreItem = DEFAULT_QUICK_NAV[5];
+        const quickNavItems = categories.map((category) => {
+          const iconUrl = String(category.icon || '');
+          const isPhoto = /^https:\/\//.test(iconUrl);
           return {
-            id: category.id || fallbackItem.id,
-            name: category.name || fallbackItem.name,
-            icon: fallbackItem.icon,
-            bg: fallbackItem.bg,
-            isPhoto: fallbackItem.isPhoto
+            id: category.id,
+            name: category.name,
+            icon: isPhoto ? iconUrl : fallbackCategoryIcon(category.name),
+            bg: '#ffffff',
+            isPhoto,
+            isMore: false
           };
         });
-
-        quickNavItems.push({ ...this.data.quickNavItems[5] });
+        quickNavItems.push(moreItem);
 
         this.setData({ quickNavItems });
       }
     });
+  },
+  onCategoryIconError(e) {
+    const categoryId = Number(e.currentTarget.dataset.id);
+    const quickNavItems = this.data.quickNavItems.map((item) =>
+      item.id === categoryId && !item.isMore
+        ? { ...item, icon: fallbackCategoryIcon(item.name), isPhoto: false }
+        : item);
+    this.setData({ quickNavItems });
   },
   goToSelectAddress() {
     const selectedId = this.data.selectedAddress ? this.data.selectedAddress.id : '';

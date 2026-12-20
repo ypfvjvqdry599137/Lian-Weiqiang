@@ -18,6 +18,7 @@
         <nav class="sidebar">
             <ul class="menu">
                 <li class="menu-item" data-page="dashboard">首页概览</li>
+                <li class="menu-item" data-page="home-content">首页内容</li>
                 <li class="menu-item" data-page="categories">分类管理</li>
                 <li class="menu-item" data-page="delivery-zones">配送区域</li>
                 <li class="menu-item" data-page="stations">配送站管理</li>
@@ -57,6 +58,32 @@
                         <p id="stat-stations" class="number">0</p>
                     </div>
                 </div>
+            </div>
+
+            <div id="page-home-content" class="page">
+                <div class="page-header"><h2>首页内容</h2></div>
+                <form id="home-content-form" class="data-card">
+                    <div class="data-card-content">
+                        <div class="form-group">
+                            <label for="home-banner-url">首页固定横幅</label>
+                            <input type="text" id="home-banner-url" placeholder="上传图片后自动填写地址">
+                            <small>建议使用横向图片，约 1.4:1；首页会完整展示这一张图片。</small>
+                            <input type="file" id="home-banner-file" accept="image/jpeg,image/png,image/webp">
+                            <button type="button" class="btn btn-success" onclick="uploadHomeImage('home-banner-file', 'home-banner-url', 'home-banner-status', 'home-banner-preview')">上传并更换图片</button>
+                            <span id="home-banner-status"></span>
+                            <img id="home-banner-preview" class="admin-home-banner-preview" alt="首页横幅预览">
+                        </div>
+                        <div class="form-group">
+                            <label for="home-announcement">首页公告</label>
+                            <textarea id="home-announcement" maxlength="200" rows="3" placeholder="例如：每日新鲜采购，欢迎选购"></textarea>
+                        </div>
+                        <div class="form-group checkbox">
+                            <input type="checkbox" id="home-announcement-enabled">
+                            <label for="home-announcement-enabled">显示公告</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存首页内容</button>
+                    </div>
+                </form>
             </div>
 
             <!-- 商品管理 -->
@@ -448,8 +475,12 @@
                     <input type="text" id="category-name" required>
                 </div>
                 <div class="form-group">
-                    <label>图标</label>
-                    <input type="text" id="category-icon" placeholder="如：🍎">
+                    <label>分类图标</label>
+                    <input type="text" id="category-icon" placeholder="上传图片后自动填写地址">
+                    <input type="file" id="category-icon-file" accept="image/jpeg,image/png,image/webp">
+                    <button type="button" class="btn btn-success" onclick="uploadHomeImage('category-icon-file', 'category-icon', 'category-icon-status', 'category-icon-preview')">上传图标图片</button>
+                    <span id="category-icon-status"></span>
+                    <img id="category-icon-preview" class="admin-category-icon-preview" alt="分类图标预览">
                 </div>
                 <div class="form-group">
                     <label>排序</label>

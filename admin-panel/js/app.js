@@ -530,6 +530,9 @@ async function renderPage() {
         case 'categories':
             await loadCategories();
             break;
+        case 'home-content':
+            await loadHomeContentSettings();
+            break;
         case 'delivery-zones':
             await loadDeliveryZones();
             break;
@@ -1129,6 +1132,81 @@ async function batchDeleteProducts() {
     }
 }
 
+// ==================== 首页内容 ====================
+
+function updateContentImagePreview(inputId, previewId) {
+    const value = document.getElementById(inputId).value.trim();
+    const preview = document.getElementById(previewId);
+    if (/^https:\/\//.test(value)) {
+        preview.src = value;
+        preview.style.display = 'block';
+    } else {
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+    }
+}
+
+async function uploadHomeImage(fileInputId, inputId, statusId, previewId) {
+    const file = document.getElementById(fileInputId).files[0];
+    const status = document.getElementById(statusId);
+    if (!file) {
+        alert('请先选择图片');
+        return;
+    }
+    try {
+        status.textContent = '正在压缩上传...';
+        const compressed = await compressProductImageFile(file);
+        const formData = new FormData();
+        formData.append('image', compressed, compressed.name);
+        const response = await fetch(`${BASE_URL}/admin/uploads/product-image`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${adminToken() || ''}` },
+            body: formData
+        });
+        if (response.status === 401) {
+            requireAdminLogin();
+            return;
+        }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || `上传失败: ${response.status}`);
+        document.getElementById(inputId).value = inputId === 'category-icon' ? result.thumbnail_url : result.image_url;
+        updateContentImagePreview(inputId, previewId);
+        status.textContent = '图片已上传，点击保存后在小程序中生效';
+    } catch (error) {
+        status.textContent = '';
+        alert('图片上传失败: ' + error.message);
+    }
+}
+
+async function loadHomeContentSettings() {
+    const content = await fetchData('/admin/home-content');
+    if (!content) return;
+    document.getElementById('home-banner-url').value = content.banner_url || '';
+    document.getElementById('home-announcement').value = content.announcement_text || '';
+    document.getElementById('home-announcement-enabled').checked = !!content.announcement_enabled;
+    updateContentImagePreview('home-banner-url', 'home-banner-preview');
+}
+
+document.getElementById('home-content-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const result = await fetchData('/admin/home-content', 'PUT', {
+        banner_url: document.getElementById('home-banner-url').value.trim(),
+        announcement: document.getElementById('home-announcement').value.trim(),
+        announcement_enabled: document.getElementById('home-announcement-enabled').checked
+    });
+    if (result) {
+        alert('首页内容已保存');
+        await loadHomeContentSettings();
+    }
+});
+
+document.getElementById('home-banner-url').addEventListener('input', () => {
+    updateContentImagePreview('home-banner-url', 'home-banner-preview');
+});
+document.getElementById('category-icon').addEventListener('input', () => {
+    updateContentImagePreview('category-icon', 'category-icon-preview');
+});
+
 // ==================== 分类管理 (Categories) ====================
 
 async function loadCategories() {
@@ -1142,7 +1220,7 @@ async function loadCategories() {
             card.classList.add('data-card');
             card.innerHTML = `
                 <div class="data-card-content">
-                    <h4>${category.icon} ${category.name}</h4>
+                    <h4>${/^https:\/\//.test(category.icon || '') ? `<img src="${escapeHtml(category.icon)}" class="admin-category-icon-preview" alt="">` : escapeHtml(category.icon || '')} ${escapeHtml(category.name)}</h4>
                     <p>排序: ${category.sort_order} | ${category.is_active ? '已启用' : '已禁用'}</p>
                 </div>
                 <div class="data-card-actions">
@@ -1161,6 +1239,9 @@ async function showCategoryModal(categoryId = null) {
     const form = document.getElementById('category-form');
     form.reset();
     document.getElementById('category-id').value = '';
+    document.getElementById('category-icon').value = '';
+    document.getElementById('category-icon-status').textContent = '';
+    updateContentImagePreview('category-icon', 'category-icon-preview');
     document.getElementById('category-active').checked = true;
 
     if (categoryId) {
@@ -1169,7 +1250,8 @@ async function showCategoryModal(categoryId = null) {
         if (category) {
             document.getElementById('category-id').value = category.id;
             document.getElementById('category-name').value = category.name;
-            document.getElementById('category-icon').value = category.icon;
+            document.getElementById('category-icon').value = category.icon || '';
+            updateContentImagePreview('category-icon', 'category-icon-preview');
             document.getElementById('category-sort').value = category.sort_order;
             document.getElementById('category-active').checked = category.is_active;
         }

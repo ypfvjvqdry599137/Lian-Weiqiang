@@ -330,6 +330,15 @@ class Category(db.Model):
     def __repr__(self):
         return f'<Category {self.name}>'
 
+
+class HomeContent(db.Model):
+    __tablename__ = 'home_content'
+    id = db.Column(db.Integer, primary_key=True)
+    banner_url = db.Column(db.String(500), nullable=True)
+    announcement = db.Column(db.String(200), nullable=True)
+    announcement_enabled = db.Column(db.Boolean, nullable=False, default=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 # ============================================
 # 商品模型
 # ============================================

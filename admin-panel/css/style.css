@@ -1192,3 +1192,28 @@ h2 {
         flex-basis: 100%;
     }
 }
+.admin-home-banner-preview {
+    display: block;
+    width: min(100%, 420px);
+    max-height: 240px;
+    object-fit: contain;
+    margin-top: 12px;
+    border-radius: 10px;
+}
+
+.admin-category-icon-preview {
+    display: block;
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    margin-top: 12px;
+    border-radius: 50%;
+}
+
+.data-card h4 .admin-category-icon-preview {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+}

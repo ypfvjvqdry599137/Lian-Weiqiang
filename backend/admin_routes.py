@@ -1808,6 +1808,40 @@ def delete_order(order_sn):
     }), 200
 # ==================== 商品分类管理 ====================
 
+@admin_bp.route('/home-content', methods=['GET', 'PUT'])
+def home_content_settings():
+    from models import HomeContent
+    from home_content import get_home_content, home_content_payload
+
+    row = get_home_content()
+    if request.method == 'GET':
+        return jsonify({**home_content_payload(row),
+                        'announcement_text': (row.announcement or '') if row else ''}), 200
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': '请求内容无效'}), 400
+    banner_url = data.get('banner_url')
+    announcement = data.get('announcement')
+    enabled = data.get('announcement_enabled')
+    if not isinstance(banner_url, str) or len(banner_url) > 500:
+        return jsonify({'message': '横幅图片地址无效'}), 400
+    banner_url = banner_url.strip()
+    if banner_url and not banner_url.startswith('https://'):
+        return jsonify({'message': '横幅图片须使用 HTTPS 地址'}), 400
+    if not isinstance(announcement, str) or len(announcement) > 200:
+        return jsonify({'message': '公告最多 200 字'}), 400
+    if not isinstance(enabled, bool):
+        return jsonify({'message': '请设置是否显示公告'}), 400
+    if not row:
+        row = HomeContent(id=1)
+        db.session.add(row)
+    row.banner_url = banner_url or None
+    row.announcement = announcement.strip() or None
+    row.announcement_enabled = enabled
+    db.session.commit()
+    return jsonify({**home_content_payload(row), 'announcement_text': row.announcement or ''}), 200
+
 @admin_bp.route('/categories', methods=['POST'])
 def create_category():
     from models import Category

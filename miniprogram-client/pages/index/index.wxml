@@ -26,30 +26,20 @@
     </view>
   </view>
 
-  <!-- 轮播图 banner -->
-  <swiper class="banner" indicator-dots autoplay circular interval="3000">
-    <swiper-item>
-      <view class="banner-item banner-1">
-        <text class="banner-text">新鲜直达 品质保证</text>
-      </view>
-    </swiper-item>
-    <swiper-item wx:if="{{flashProducts.length > 0}}">
-      <view class="banner-item banner-2">
-        <text class="banner-text">限时特惠 先到先得</text>
-      </view>
-    </swiper-item>
-    <swiper-item>
-      <view class="banner-item banner-3">
-        <text class="banner-text">健康生活 从鲜开始</text>
-      </view>
-    </swiper-item>
-  </swiper>
+  <view class="home-announcement" wx:if="{{announcement}}">
+    <text class="announcement-icon">📢</text>
+    <text class="announcement-text">{{announcement}}</text>
+  </view>
+
+  <view class="banner">
+    <image class="banner-image" src="{{bannerUrl}}" mode="widthFix" binderror="onBannerImageError" />
+  </view>
 
   <!-- 快捷分类导航 -->
   <view class="quick-nav">
-    <view class="nav-item" wx:for="{{quickNavItems}}" wx:key="id" hover-class="nav-item-hover" bindtap="goToCategory" data-id="{{item.id}}" data-more="{{index === 5}}">
+    <view class="nav-item" wx:for="{{quickNavItems}}" wx:key="id" hover-class="nav-item-hover" bindtap="goToCategory" data-id="{{item.id}}" data-more="{{item.isMore}}">
       <view class="quick-nav-icon" style="background: {{item.bg}}">
-        <image class="quick-nav-icon-img" src="{{item.icon}}" mode="aspectFit" />
+        <image class="quick-nav-icon-img" src="{{item.icon}}" mode="{{item.isPhoto ? 'aspectFill' : 'aspectFit'}}" binderror="onCategoryIconError" data-id="{{item.id}}" />
       </view>
       <text class="nav-name">{{item.name}}</text>
     </view>
