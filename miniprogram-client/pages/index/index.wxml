@@ -62,9 +62,9 @@
         <image class="title-icon" src="/images/icons/fire.svg" />
         <text class="title-text">限时特惠</text>
       </view>
-      <view class="flash-more" bindtap="goToFlashSales">全部特惠 &gt;</view>
+      <view class="flash-more" bindtap="goToFlashSales">更多 &gt;</view>
     </view>
-    <view class="flash-list {{homeFlashProducts.length > 1 ? 'flash-list-grid' : ''}}">
+    <view class="flash-list">
       <view class="flash-item" wx:for="{{homeFlashProducts}}" wx:key="id" hover-class="card-hover" bindtap="goToDetail" data-id="{{item.id}}">
         <view class="flash-img">
           <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFit" class="img" lazy-load="{{true}}" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
