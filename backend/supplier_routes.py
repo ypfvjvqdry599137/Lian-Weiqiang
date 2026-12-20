@@ -249,6 +249,10 @@ def get_supplier_order_detail(order_id):
         'fulfillment_notice': block_reason,
         'created_at': order.created_at.isoformat() + 'Z' if order.created_at else None,
         'delivery_promise': order.delivery_promise,
+        'receiver_name': order.receiver_name,
+        'receiver_phone': order.receiver_phone,
+        'receiver_address': order.receiver_address,
+        'remark': order.remark,
         'products': [{
             'name': item.product_name,
             'quantity': item.quantity,

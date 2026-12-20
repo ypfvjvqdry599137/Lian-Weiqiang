@@ -715,12 +715,13 @@ class AuthIsolationTestCase(unittest.TestCase):
                                          json={'status': 20}).status_code, 409)
         self.assertEqual(self.client.get(supplier_list + '&status=10', headers=supplier_headers).get_json()['supplier_orders'], [])
 
-    def test_supplier_order_detail_shows_products_without_customer_contact(self):
+    def test_supplier_order_detail_shows_recipient_only_to_assigned_supplier(self):
         product = Product.query.first()
         self.order.order_status = 20
-        self.order.receiver_name = '仅主后台可见的姓名'
+        self.order.receiver_name = '测试收货人'
         self.order.receiver_phone = '13800000000'
-        self.order.receiver_address = '仅主后台可见的详细地址'
+        self.order.receiver_address = '测试路 1 号 203 室'
+        self.order.remark = '请放门口'
         db.session.add(OrderItem(
             order_sn=self.order.order_sn, product_id=product.id,
             product_name='青菜肉类组合', price=Decimal('8.00'),
@@ -752,8 +753,12 @@ class AuthIsolationTestCase(unittest.TestCase):
             'processing_option': '切片', 'is_preorder': False
         }])
         self.assertEqual(detail.get_json()['order_status_text'], '待配货')
-        for personal_value in ('仅主后台可见的姓名', '13800000000', '仅主后台可见的详细地址'):
-            self.assertNotIn(personal_value, detail.get_data(as_text=True))
+        self.assertEqual(detail.get_json()['receiver_name'], '测试收货人')
+        self.assertEqual(detail.get_json()['receiver_phone'], '13800000000')
+        self.assertEqual(detail.get_json()['receiver_address'], '测试路 1 号 203 室')
+        self.assertEqual(detail.get_json()['remark'], '请放门口')
+        supplier_list = self.client.get(f'/supplier/orders?supplier_id={first_supplier.id}', headers=headers)
+        self.assertNotIn('13800000000', supplier_list.get_data(as_text=True))
 
         self.order.refund_status = 30
         db.session.commit()

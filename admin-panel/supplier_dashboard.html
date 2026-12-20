@@ -359,6 +359,11 @@
                 <p>订单状态：${escapeHtml(detail.order_status_text)}　备货状态：${escapeHtml(detail.supplier_status_text)}</p>
                 ${detail.delivery_promise ? `<p>配送安排：${escapeHtml(detail.delivery_promise)}</p>` : ''}
                 ${detail.fulfillment_notice ? `<p class="refund-warning">${escapeHtml(detail.fulfillment_notice)}</p>` : ''}
+                <h3>收货信息</h3>
+                <p>收货人：${escapeHtml(detail.receiver_name || '未填写')}</p>
+                <p>联系电话：${escapeHtml(detail.receiver_phone || '未填写')}</p>
+                <p>收货地址：${escapeHtml(detail.receiver_address || '未填写')}</p>
+                ${detail.remark ? `<p>订单备注：${escapeHtml(detail.remark)}</p>` : ''}
                 <h3>原订单菜品（整单）</h3>
                 ${products.length ? `<ul class="supplier-order-detail-items">${products.map(item => `
                     <li>
