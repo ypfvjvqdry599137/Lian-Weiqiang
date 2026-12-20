@@ -68,7 +68,7 @@
   <view class="section">
     <view class="section-header">
       <image class="section-icon" src="/images/icons/shop.svg" mode="aspectFit" />
-      <text class="section-title">鲜优选 自营</text>
+      <text class="section-title">鲜配居 自营</text>
       <text class="section-count">共 {{products.length}} 件</text>
     </view>
     <view class="product-item" wx:for="{{products}}" wx:key="product_id">
