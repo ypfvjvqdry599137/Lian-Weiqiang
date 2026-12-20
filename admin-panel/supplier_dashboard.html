@@ -123,6 +123,17 @@
         </div>
     </div>
 
+    <div id="supplier-order-detail-modal" class="modal">
+        <div class="modal-content">
+            <button type="button" class="close" onclick="closeModal('supplier-order-detail-modal')" aria-label="关闭订单详情">&times;</button>
+            <h2>关联订单详情</h2>
+            <div id="supplier-order-detail-content"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn" onclick="closeModal('supplier-order-detail-modal')">关闭</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/admin-panel/js/supplier-alerts.js"></script>
     <script>
         const BASE_URL = window.location.origin && window.location.origin !== 'null'
@@ -196,6 +207,12 @@
 
         function formatZoneName(zoneName) {
             return zoneName || '通用区域';
+        }
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
         }
 
         function getCurrentMonthValue() {
@@ -323,12 +340,36 @@
                             <p style="font-size:12px;color:#999;margin-top:10px;">创建时间: ${formatDate(order.created_at)}</p>
                         </div>
                         <div class="data-card-actions">
+                            <button type="button" class="btn btn-sm" onclick="showSupplierOrderDetail(${order.id})">查看订单详情</button>
                             ${renderSupplierOrderActions(order)}
                         </div>
                     `;
                     ordersList.appendChild(card);
                 });
             }
+        }
+
+        async function showSupplierOrderDetail(orderId) {
+            const detail = await fetchData(`/supplier/orders/${orderId}/detail?supplier_id=${currentSupplierId}`, 'GET', null, true);
+            if (!detail) return;
+            const products = Array.isArray(detail.products) ? detail.products : [];
+            document.getElementById('supplier-order-detail-content').innerHTML = `
+                <p>订单号：${escapeHtml(detail.order_sn)}</p>
+                <p>下单时间：${detail.created_at ? escapeHtml(formatDate(detail.created_at)) : '—'}</p>
+                <p>订单状态：${escapeHtml(detail.order_status_text)}　备货状态：${escapeHtml(detail.supplier_status_text)}</p>
+                ${detail.delivery_promise ? `<p>配送安排：${escapeHtml(detail.delivery_promise)}</p>` : ''}
+                ${detail.fulfillment_notice ? `<p class="refund-warning">${escapeHtml(detail.fulfillment_notice)}</p>` : ''}
+                <h3>原订单菜品（整单）</h3>
+                ${products.length ? `<ul class="supplier-order-detail-items">${products.map(item => `
+                    <li>
+                        <strong>${escapeHtml(item.name)}</strong> × ${escapeHtml(item.quantity)} ${escapeHtml(item.unit)}
+                        ${item.processing_option ? `<p>加工要求：${escapeHtml(item.processing_option)}</p>` : ''}
+                        ${item.is_preorder ? '<p>预定商品</p>' : ''}
+                    </li>
+                `).join('')}</ul>` : '<p>暂无商品明细</p>'}
+                <p class="product-bulk-hint">实际供货原料与数量以本供应商的备货单为准。</p>
+            `;
+            showModal('supplier-order-detail-modal');
         }
 
         function renderSupplierOrderActions(order) {
@@ -455,6 +496,7 @@
                         <p style="font-size:12px;color:#999;margin-top:10px;">创建时间: ${formatDate(order.created_at)}</p>
                     </div>
                     <div class="data-card-actions">
+                        <button type="button" class="btn btn-sm" onclick="showSupplierOrderDetail(${order.id})">查看订单详情</button>
                         ${actionHtml}
                     </div>
                 `;

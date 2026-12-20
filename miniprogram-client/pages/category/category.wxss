@@ -42,6 +42,19 @@
   box-sizing: border-box;
 }
 
+.flash-page-title {
+  font-size: 34rpx;
+  font-weight: bold;
+  color: #333;
+  margin: 6rpx 0 24rpx;
+}
+
+.flash-original-price {
+  color: #999;
+  font-size: 22rpx;
+  text-decoration: line-through;
+}
+
 .product-card {
   display: flex;
   padding: 20rpx;

@@ -6,12 +6,20 @@ Page({
     categories: [],
     products: [],
     currentCategory: 0,
+    flashOnly: false,
     hasMore: true,
     loadingProducts: false,
     productsError: false
   },
 
   onLoad(options = {}) {
+    this._flashOnly = options.flashOnly === '1';
+    this.setData({ flashOnly: this._flashOnly });
+    if (this._flashOnly) {
+      wx.setNavigationBarTitle({ title: '限时特惠' });
+      this.loadProducts();
+      return;
+    }
     const categoryId = Number(options.categoryId);
     this._initialCategoryId = Number.isSafeInteger(categoryId) && categoryId > 0 ? categoryId : null;
     this.loadProducts(this._initialCategoryId);
@@ -56,7 +64,8 @@ Page({
     const page = this._nextPage;
     const categoryId = this._activeCategoryId;
     const url = `/client/products?page=${page}&page_size=20` +
-      (categoryId ? `&category_id=${categoryId}` : '');
+      (categoryId ? `&category_id=${categoryId}` : '') +
+      (this._flashOnly ? '&flash_only=true' : '');
     this.setData({ loadingProducts: true, productsError: false });
     app.request({
       url,
@@ -164,6 +173,14 @@ Page({
   },
 
   getShareInfo() {
+    if (this._flashOnly) {
+      return {
+        title: '限时特惠 - 鲜配居',
+        path: '/pages/category/category?flashOnly=1',
+        query: 'flashOnly=1',
+        imageUrl: SHARE_COVER
+      };
+    }
     const categoryId = this._activeCategoryId;
     const category = this.data.categories.find(item => Number(item.id) === categoryId);
     const query = categoryId && category ? `categoryId=${categoryId}` : '';

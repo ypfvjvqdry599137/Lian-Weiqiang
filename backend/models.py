@@ -204,6 +204,16 @@ class DeliveryZone(db.Model):
     def __repr__(self):
         return f'<DeliveryZone {self.zone_name}>'
 
+
+class DeliverySchedule(db.Model):
+    __tablename__ = 'delivery_schedule'
+    id = db.Column(db.Integer, primary_key=True)
+    is_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    cutoff_time = db.Column(db.String(5), nullable=False)
+    morning_start = db.Column(db.String(5), nullable=False)
+    morning_end = db.Column(db.String(5), nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 # ============================================
 # 用户地址模型
 # ============================================
@@ -429,6 +439,7 @@ class OrderMaster(db.Model):
     final_amount = db.Column(db.Numeric(10, 2), default=0.00, comment='??????')
     transaction_id = db.Column(db.String(100), nullable=True, comment='???????????')
     paid_at = db.Column(db.DateTime, nullable=True, comment='?????????')
+    delivery_promise = db.Column(db.String(100), nullable=True, comment='付款时确定的配送安排')
     receiver_name = db.Column(db.String(50), nullable=True, comment='?????')
     receiver_phone = db.Column(db.String(20), nullable=True, comment='收货电话')
     receiver_address = db.Column(db.String(500), nullable=True, comment='收货地址')

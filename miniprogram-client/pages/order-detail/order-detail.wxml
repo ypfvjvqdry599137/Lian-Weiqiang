@@ -31,6 +31,14 @@
 
   <view class="card">
     <view class="card-title">配送信息</view>
+    <view class="info-row" wx:if="{{order.delivery_promise}}">
+      <text class="label">{{order.can_pay ? '预计配送' : '配送安排'}}</text>
+      <text class="value">{{order.delivery_promise}}</text>
+    </view>
+    <view class="info-row" wx:if="{{order.can_pay && order.delivery_promise}}">
+      <text class="label">说明</text>
+      <text class="value">以付款成功时间为准，截单后付款将改为次日上午配送</text>
+    </view>
     <view class="info-row">
       <text class="label">收货人</text>
       <text class="value">{{order.receiver_name}} {{order.receiver_phone}}</text>

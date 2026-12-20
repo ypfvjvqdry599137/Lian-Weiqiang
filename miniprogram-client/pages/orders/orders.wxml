@@ -13,6 +13,7 @@
         <text class="order-status status-{{item.order_status}}">{{item.status_text}}</text>
       </view>
       <view class="refund-notice" wx:if="{{item.manual_refund_status_text}}">{{item.manual_refund_status_text}}</view>
+      <view class="delivery-promise-notice" wx:if="{{item.delivery_promise}}">{{item.can_pay ? '预计配送：' : '配送安排：'}}{{item.delivery_promise}}</view>
 
       <view class="order-content">
         <view class="product-mini" wx:for="{{item.items}}" wx:key="product_name" wx:for-item="product">

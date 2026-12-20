@@ -210,6 +210,12 @@
 }
 
 /* 限时特惠 */
+.flash-more {
+  color: #3c9e45;
+  font-size: 24rpx;
+  padding: 12rpx 0 12rpx 20rpx;
+}
+
 .flash-list {
   display: flex;
   flex-direction: column;

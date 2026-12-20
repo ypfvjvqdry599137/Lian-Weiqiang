@@ -1,7 +1,7 @@
 <view class="container">
   <view class="category-wrapper">
     <!-- 左侧分类导航 -->
-    <scroll-view class="category-nav" scroll-y="true">
+    <scroll-view class="category-nav" scroll-y="true" wx:if="{{!flashOnly}}">
       <view
         class="nav-item {{index === currentCategory ? 'active' : ''}}"
         wx:for="{{categories}}"
@@ -16,6 +16,7 @@
 
     <!-- 右侧商品列表 -->
     <scroll-view class="product-wrapper" scroll-y="true" lower-threshold="160" bindscrolltolower="onProductsScrollToLower">
+      <view class="flash-page-title" wx:if="{{flashOnly}}">限时特惠</view>
       <view class="product-card" wx:for="{{products}}" wx:key="id" hover-class="card-hover" bindtap="goToDetail" data-id="{{item.id}}">
         <image wx:if="{{item.image_url && !item.imageUnavailable}}" src="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" mode="aspectFit" class="product-img" lazy-load="{{true}}" binderror="onProductImageError" data-id="{{item.id}}" data-image-url="{{item.imageError ? item.image_url : (item.thumbnail_url || item.image_url)}}" />
         <view wx:else class="product-img product-placeholder">
@@ -24,6 +25,7 @@
         <view class="product-info">
           <view class="product-name">{{item.name}}</view>
           <view class="price">¥{{item.price}}/{{item.unit}}</view>
+          <view class="flash-original-price" wx:if="{{flashOnly && item.original_price}}">原价 ¥{{item.original_price}}</view>
           <view class="add-btn" hover-class="add-btn-hover" catchtap="addToCart" data-id="{{item.id}}" data-has-processing="{{item.has_processing_options}}">
             <image class="add-btn-icon" src="/images/icons/plus.svg" mode="aspectFit" />
           </view>
@@ -31,7 +33,7 @@
       </view>
       <view class="empty-state" wx:if="{{!loadingProducts && !productsError && products.length === 0}}">
         <image class="empty-state-icon" src="/images/icons/empty-box.svg" mode="aspectFit" />
-        <text class="empty-state-text">该分类暂无商品</text>
+        <text class="empty-state-text">{{flashOnly ? '暂无进行中的特惠商品' : '该分类暂无商品'}}</text>
       </view>
       <view class="product-list-status" wx:if="{{loadingProducts}}">正在加载商品...</view>
       <view class="product-list-status product-list-retry" wx:if="{{productsError}}" bindtap="retryLoadProducts">加载失败，点击重试</view>

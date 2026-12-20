@@ -8,6 +8,7 @@ Page({
     selectedAddress: null,
     deliveryZones: [],
     deliveryZone: null,
+    deliverySchedule: null,
     inRange: false,
     remark: '',
     finalPrice: '0.00',
@@ -79,7 +80,7 @@ Page({
     this._deliveryRequestId = checkId;
     const addr = this.data.selectedAddress;
     if (!addr) {
-      this.setData({ deliveryZone: null, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
       this.calculateFinalPrice();
       return;
     }
@@ -87,7 +88,7 @@ Page({
     const lng = parseFloat(addr.lng);
     const lat = parseFloat(addr.lat);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-      this.setData({ deliveryZone: null, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
       this.calculateFinalPrice();
       wx.showToast({ title: '请选择带定位的收货地址', icon: 'none' });
       return;
@@ -116,16 +117,17 @@ Page({
               delivery_time: data.delivery_time,
               distance: data.distance
             },
+            deliverySchedule: data.delivery_schedule || null,
             inRange: true
           });
         } else {
-          this.setData({ deliveryZone: null, inRange: false });
+          this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
         }
         this.calculateFinalPrice();
       },
       fail: () => {
         if (checkId !== this._deliveryRequestId) return;
-        this.setData({ deliveryZone: null, inRange: false });
+        this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
         this.calculateFinalPrice();
       }
     });
@@ -214,9 +216,12 @@ Page({
         wx.hideLoading();
         if (res.data && res.data.order_sn) {
           const orderSn = res.data.order_sn;
+          const schedule = res.data.delivery_schedule;
           wx.showModal({
             title: '订单提交成功',
-            content: '是否立即支付？',
+            content: schedule && schedule.enabled
+              ? `${schedule.promise}。按付款成功时间判断，${schedule.cutoff_time} 后付款改为次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送。是否立即支付？`
+              : '是否立即支付？',
             success: (modalRes) => {
               if (modalRes.confirm) {
                 this.payOrder(orderSn);

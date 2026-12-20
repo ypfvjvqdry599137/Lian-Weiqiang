@@ -1069,6 +1069,38 @@ def update_supplier_order_status(order_id):
 
 # ==================== 配送区域管理 ====================
 
+@admin_bp.route('/delivery-schedule', methods=['GET', 'PUT'])
+def delivery_schedule_settings():
+    from models import DeliverySchedule
+    from delivery_schedule import current_schedule, schedule_payload, validate_schedule
+
+    schedule = current_schedule()
+    if request.method == 'GET':
+        return jsonify(schedule_payload(schedule)), 200
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('enabled'), bool):
+        return jsonify({'message': '请明确设置是否启用截单规则'}), 400
+    if data['enabled']:
+        try:
+            values = validate_schedule(data)
+        except ValueError as exc:
+            return jsonify({'message': str(exc)}), 400
+    else:
+        values = None
+
+    if not schedule:
+        if not values:
+            return jsonify({'enabled': False}), 200
+        schedule = DeliverySchedule(id=1, **values)
+        db.session.add(schedule)
+    elif values:
+        for key, value in values.items():
+            setattr(schedule, key, value)
+    schedule.is_enabled = data['enabled']
+    db.session.commit()
+    return jsonify(schedule_payload(schedule)), 200
+
 @admin_bp.route('/delivery-zones', methods=['POST'])
 def create_delivery_zone():
     from models import DeliveryZone
@@ -1445,6 +1477,7 @@ def get_all_orders():
             'receiver_name': order.receiver_name,
             'receiver_phone': order.receiver_phone,
             'receiver_address': order.receiver_address,
+            'delivery_promise': order.delivery_promise,
             'items': items_output,
             'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S')
         })

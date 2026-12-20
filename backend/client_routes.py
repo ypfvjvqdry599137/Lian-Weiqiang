@@ -10,6 +10,7 @@ from product_features import normalize_text, normalize_processing_options, produ
 from product_images import thumbnail_url
 from promotions import effective_product_price, flash_payload
 from delivery_pricing import delivery_fee_for_order, delivery_rule_payload, parse_amount
+from delivery_schedule import current_schedule, delivery_preview, delivery_promise
 from supplier_helpers import supplier_serves_zone
 from auth import CLIENT_TOKEN_AGE, issue_token, read_token, token_binding
 from sqlalchemy.exc import IntegrityError
@@ -282,6 +283,7 @@ def check_delivery():
             'delivery_time': zone.delivery_time,
             'distance': math.ceil(result['distance']),
             'effective_delivery_fee': quoted_fee,
+            'delivery_schedule': delivery_preview(current_schedule(), zone),
         })
     return jsonify({'available': False, 'message': '该地址不在配送范围内'})
 
@@ -307,6 +309,7 @@ def get_products():
     from models import Product
     category_id = request.args.get('category_id')
     is_recommend = request.args.get('is_recommend')
+    flash_only = request.args.get('flash_only') == 'true'
     page_raw = request.args.get('page')
     page_size_raw = request.args.get('page_size', '20')
 
@@ -324,6 +327,13 @@ def get_products():
         query = query.filter_by(category_id=category_id)
     if is_recommend == 'true':
         query = query.filter_by(is_recommend=True)
+    pricing_time = datetime.utcnow()
+    if flash_only:
+        query = query.filter(
+            Product.flash_price.isnot(None),
+            Product.flash_start_at <= pricing_time,
+            Product.flash_end_at > pricing_time,
+        )
     
     query = query.options(joinedload(Product.category), selectinload(Product.stock))
     query = query.order_by(Product.sort_order.desc(), Product.sales_count.desc(), Product.id.desc())
@@ -335,7 +345,6 @@ def get_products():
         has_more = len(products) > page_size
         products = products[:page_size]
     result = []
-    pricing_time = datetime.utcnow()
     for product in products:
         available_stock = 0
         if product.stock:
@@ -715,7 +724,8 @@ def create_order():
         'final_amount': str(final_amount),
         'supplier_order_count': supplier_order_count,
         'fulfillment_issue_count': len(fulfillment_issues),
-        'fulfillment_issues': fulfillment_issues
+        'fulfillment_issues': fulfillment_issues,
+        'delivery_schedule': delivery_preview(current_schedule(), zone)
     }), 201
 
 @client_bp.route('/orders', methods=['GET'])
@@ -761,6 +771,7 @@ def get_orders():
             'total_amount': str(order.total_amount),
             'delivery_fee': str(order.delivery_fee),
             'final_amount': str(order.final_amount),
+            'delivery_promise': order.delivery_promise if order.paid_at else delivery_promise(current_schedule(), order.zone) if order.zone else None,
             'receiver_address': order.receiver_address,
             'zone_id': order.zone_id,
             'zone_name': order.zone.zone_name if order.zone else None,
@@ -811,6 +822,7 @@ def get_order_detail(order_sn):
         'total_amount': str(order.total_amount),
         'delivery_fee': str(order.delivery_fee),
         'final_amount': str(order.final_amount),
+        'delivery_promise': order.delivery_promise if order.paid_at else delivery_promise(current_schedule(), order.zone) if order.zone else None,
         'receiver_name': order.receiver_name,
         'receiver_phone': order.receiver_phone,
         'receiver_address': order.receiver_address,
@@ -842,7 +854,7 @@ def locked_order(order_sn, user_id=None):
     return query.populate_existing().with_for_update().first_or_404()
 
 
-def mark_order_paid(order, transaction_id=None):
+def mark_order_paid(order, transaction_id=None, success_time=None):
     from models import Product
 
     if not transaction_id:
@@ -855,7 +867,19 @@ def mark_order_paid(order, transaction_id=None):
     if not order.transaction_id:
         order.transaction_id = transaction_id
     if order.paid_at is None:
-        order.paid_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        if success_time:
+            try:
+                paid_at_utc = datetime.fromisoformat(success_time.replace('Z', '+00:00'))
+            except (AttributeError, TypeError, ValueError) as exc:
+                raise ValueError('微信支付成功时间格式无效') from exc
+            if paid_at_utc.tzinfo is None:
+                raise ValueError('微信支付成功时间缺少时区')
+            paid_at_utc = paid_at_utc.astimezone(timezone.utc)
+        else:
+            paid_at_utc = datetime.now(timezone.utc)
+        order.paid_at = paid_at_utc.replace(tzinfo=None)
+        order.delivery_promise = delivery_promise(current_schedule(), order.zone,
+                                                  order.paid_at.replace(tzinfo=timezone.utc))
 
     if order.order_status != 10:
         return False
@@ -873,9 +897,9 @@ def mark_order_paid(order, transaction_id=None):
     return True
 
 
-def finalize_paid_order(order, transaction_id=None):
+def finalize_paid_order(order, transaction_id=None, success_time=None):
     try:
-        changed = mark_order_paid(order, transaction_id)
+        changed = mark_order_paid(order, transaction_id, success_time)
     except ValueError as exc:
         db.session.rollback()
         return jsonify({'message': str(exc)}), 400
@@ -1025,7 +1049,7 @@ def pay_order(order_sn):
         current_app.logger.error('微信支付查单数据与订单不一致: %s: %s', order_sn, exc)
         return jsonify({'message': '支付结果核对失败，请联系客服'}), 502
 
-    return finalize_paid_order(order, trade_state_payload['transaction_id'])
+    return finalize_paid_order(order, trade_state_payload['transaction_id'], trade_state_payload.get('success_time'))
 
 
 @client_bp.route('/wechat/pay/notify', methods=['POST'])
@@ -1056,7 +1080,7 @@ def wechat_pay_notify():
 
     try:
         validate_jsapi_trade(resource, order.order_sn, order.final_amount, order.user.openid, require_success=True)
-        mark_order_paid(order, resource.get('transaction_id'))
+        mark_order_paid(order, resource.get('transaction_id'), resource.get('success_time'))
         db.session.commit()
     except (ValueError, WeChatPayError) as exc:
         db.session.rollback()
@@ -1097,7 +1121,7 @@ def cancel_order(order_sn):
             state = trade.get('trade_state')
             if state == 'SUCCESS':
                 validate_jsapi_trade(trade, order.order_sn, order.final_amount, user.openid, require_success=True)
-                mark_order_paid(order, trade['transaction_id'])
+                mark_order_paid(order, trade['transaction_id'], trade.get('success_time'))
                 db.session.commit()
                 return jsonify({'message': '微信支付已成功，订单不能取消，请联系客服处理退款'}), 409
             if state == 'NOTPAY':

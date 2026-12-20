@@ -1,6 +1,20 @@
 const { loadPage } = require('../helpers/loadPage');
 
 describe('Category page', () => {
+  test('flash mode requests only active promotions and keeps paging', () => {
+    const page = loadPage('pages/category/category');
+    const app = getApp();
+    app.request = jest.fn();
+
+    page.onLoad({ flashOnly: '1' });
+    expect(page.data.flashOnly).toBe(true);
+    expect(app.request.mock.calls[0][0].url).toBe('/client/products?page=1&page_size=20&flash_only=true');
+    app.request.mock.calls[0][0].success({ data: { products: [{ id: 1, flash_active: true }], has_more: true } });
+    page.onProductsScrollToLower();
+    expect(app.request.mock.calls[1][0].url).toBe('/client/products?page=2&page_size=20&flash_only=true');
+    expect(page.getShareInfo().path).toBe('/pages/category/category?flashOnly=1');
+  });
+
   test('loads categories from the public client endpoint', () => {
     const page = loadPage('pages/category/category');
     const app = getApp();

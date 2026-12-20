@@ -690,6 +690,7 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertEqual(self.client.get(f'/supplier/order-alerts?supplier_id={supplier.id}',
                                          headers=supplier_headers).get_json()['pending_count'], 0)
         self.assertEqual(self.client.get(supplier_list + '&status=10', headers=supplier_headers).get_json()['supplier_orders'], [])
+
         stopped = self.client.get(supplier_list + '&status=stopped', headers=supplier_headers).get_json()['supplier_orders']
         self.assertEqual(stopped[0]['status_text'], '订单申请退款，停止备货')
         self.assertFalse(stopped[0]['can_prepare'])
@@ -713,6 +714,52 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertEqual(self.client.put(supplier_path, headers=supplier_headers,
                                          json={'status': 20}).status_code, 409)
         self.assertEqual(self.client.get(supplier_list + '&status=10', headers=supplier_headers).get_json()['supplier_orders'], [])
+
+    def test_supplier_order_detail_shows_products_without_customer_contact(self):
+        product = Product.query.first()
+        self.order.order_status = 20
+        self.order.receiver_name = '仅主后台可见的姓名'
+        self.order.receiver_phone = '13800000000'
+        self.order.receiver_address = '仅主后台可见的详细地址'
+        db.session.add(OrderItem(
+            order_sn=self.order.order_sn, product_id=product.id,
+            product_name='青菜肉类组合', price=Decimal('8.00'),
+            quantity=2, unit='份', processing_option='切片'
+        ))
+        first_supplier = Supplier(name='蔬菜供应商', username='vegetable-detail', password='detail-password', is_active=True)
+        second_supplier = Supplier(name='肉类供应商', username='meat-detail', password='detail-password', is_active=True)
+        db.session.add_all((first_supplier, second_supplier))
+        db.session.flush()
+        first_order = SupplierOrder(order_sn=self.order.order_sn, supplier_id=first_supplier.id, status=10)
+        second_order = SupplierOrder(order_sn=self.order.order_sn, supplier_id=second_supplier.id, status=10)
+        db.session.add_all((first_order, second_order))
+        db.session.commit()
+
+        login = self.client.post('/supplier/login', json={
+            'username': first_supplier.username, 'password': 'detail-password'
+        })
+        headers = {'Authorization': f"Bearer {login.get_json()['token']}"}
+        path = f'/supplier/orders/{first_order.id}/detail?supplier_id={first_supplier.id}'
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.assertEqual(self.client.get(f'/supplier/orders/{second_order.id}/detail?supplier_id={first_supplier.id}',
+                                         headers=headers).status_code, 404)
+        self.assertEqual(self.client.get(f'/supplier/orders/{second_order.id}/detail?supplier_id={second_supplier.id}',
+                                         headers=headers).status_code, 403)
+        detail = self.client.get(path, headers=headers)
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.get_json()['products'], [{
+            'name': '青菜肉类组合', 'quantity': 2, 'unit': '份',
+            'processing_option': '切片', 'is_preorder': False
+        }])
+        self.assertEqual(detail.get_json()['order_status_text'], '待配货')
+        for personal_value in ('仅主后台可见的姓名', '13800000000', '仅主后台可见的详细地址'):
+            self.assertNotIn(personal_value, detail.get_data(as_text=True))
+
+        self.order.refund_status = 30
+        db.session.commit()
+        refunded = self.client.get(path, headers=headers).get_json()
+        self.assertEqual(refunded['order_status_text'], '已退款')
+        self.assertEqual(refunded['fulfillment_notice'], '已退款，停止备货')
 
     def test_successful_refund_is_separate_from_supplier_preparation(self):
         headers = self._paid_admin_headers()
@@ -838,6 +885,31 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertIsNone(product['flash_price'])
         self.assertIsNone(product['flash_start_at'])
         self.assertIsNone(product['flash_end_at'])
+
+    def test_flash_only_listing_excludes_regular_and_expired_products_across_pages(self):
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        first = self.cart.product
+        first.flash_price = Decimal('5.00')
+        first.flash_start_at = now - timedelta(hours=1)
+        first.flash_end_at = now + timedelta(hours=1)
+        active = Product(name='second flash', price=Decimal('12.00'), unit='item', is_active=True,
+                         flash_price=Decimal('9.00'), flash_start_at=now - timedelta(hours=1),
+                         flash_end_at=now + timedelta(hours=1))
+        expired = Product(name='expired flash', price=Decimal('12.00'), unit='item', is_active=True,
+                          flash_price=Decimal('9.00'), flash_start_at=now - timedelta(hours=3),
+                          flash_end_at=now - timedelta(hours=1))
+        regular = Product(name='regular', price=Decimal('12.00'), unit='item', is_active=True)
+        db.session.add_all([active, expired, regular])
+        db.session.commit()
+        first_page = self.client.get('/client/products?flash_only=true&page=1&page_size=1').get_json()
+        second_page = self.client.get('/client/products?flash_only=true&page=2&page_size=1').get_json()
+        third_page = self.client.get('/client/products?flash_only=true&page=3&page_size=1').get_json()
+        self.assertTrue(first_page['has_more'])
+        self.assertFalse(second_page['has_more'])
+        self.assertEqual(third_page['products'], [])
+        ids = [first_page['products'][0]['id'], second_page['products'][0]['id']]
+        self.assertEqual(set(ids), {first.id, active.id})
+        self.assertTrue(all(row['flash_active'] for row in first_page['products'] + second_page['products']))
 
     def test_delivery_rules_are_editable_and_enforced_at_checkout(self):
         headers = self._paid_admin_headers()

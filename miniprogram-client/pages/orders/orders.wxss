@@ -92,6 +92,16 @@
   font-size: 24rpx;
 }
 
+.delivery-promise-notice {
+  margin-bottom: 20rpx;
+  padding: 12rpx 16rpx;
+  border-radius: 8rpx;
+  background: #f0f8f1;
+  color: #256b37;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
 .order-content {
   margin-bottom: 20rpx;
 }

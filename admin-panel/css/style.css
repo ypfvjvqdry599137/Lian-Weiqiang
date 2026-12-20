@@ -595,6 +595,39 @@ h2 {
     box-shadow: 0 -8px 16px rgba(255,255,255,0.95);
 }
 
+#supplier-order-detail-modal .close {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+#supplier-order-detail-content > p {
+    margin: 8px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#supplier-order-detail-content h3 {
+    margin: 20px 0 10px;
+}
+
+.supplier-order-detail-items {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.supplier-order-detail-items li {
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+    line-height: 1.6;
+}
+
+.supplier-order-detail-items li p {
+    color: #666;
+    margin: 4px 0 0;
+}
+
 #product-modal .modal-content {
     max-width: 640px;
 }

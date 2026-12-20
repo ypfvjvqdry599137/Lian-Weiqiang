@@ -6,6 +6,7 @@ Page({
   data: {
     products: [],
     flashProducts: [],
+    homeFlashProducts: [],
     loading: false,
     cartCount: 0,
     cartTotalPrice: '0.00',
@@ -124,6 +125,7 @@ Page({
           this.setData({
             products: products,
             flashProducts: flashProducts,
+            homeFlashProducts: flashProducts.slice(0, 3),
             displayProducts: displayProducts
           });
         }
@@ -170,6 +172,7 @@ Page({
     this.setData({
       products: markFailed(this.data.products),
       flashProducts: markFailed(this.data.flashProducts),
+      homeFlashProducts: markFailed(this.data.homeFlashProducts),
       displayProducts: markFailed(this.data.displayProducts)
     });
   },
@@ -214,6 +217,10 @@ Page({
     wx.redirectTo({
       url: `/pages/category/category${query}`
     });
+  },
+
+  goToFlashSales() {
+    wx.navigateTo({ url: '/pages/category/category?flashOnly=1' });
   },
 
   goToCart(e) {

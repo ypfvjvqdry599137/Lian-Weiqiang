@@ -32,7 +32,7 @@ describe('首页 - 分类区域', () => {
     requestSpy.mockRestore();
   });
 
-  test('多款活动商品都显示在特惠区，推荐区不重复', () => {
+  test('首页只展示前三款特惠，更多入口进入专门列表', () => {
     const app = getApp();
     const requestSpy = jest.spyOn(app, 'request').mockImplementation(options => {
       options.success({ data: { products: [
@@ -42,7 +42,10 @@ describe('首页 - 分类区域', () => {
     });
     page.loadProducts();
     expect(page.data.flashProducts.map(product => product.id)).toEqual([1, 2, 3, 4, 5]);
+    expect(page.data.homeFlashProducts.map(product => product.id)).toEqual([1, 2, 3]);
     expect(page.data.displayProducts.map(product => product.id)).toEqual([6]);
+    page.goToFlashSales();
+    expect(wx.navigateTo).toHaveBeenCalledWith({ url: '/pages/category/category?flashOnly=1' });
     requestSpy.mockRestore();
   });
 

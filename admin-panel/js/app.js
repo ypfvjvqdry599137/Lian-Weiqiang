@@ -1237,6 +1237,7 @@ async function loadDeliveryZonesForFilter(selectId, options = {}) {
     }
 }
 async function loadDeliveryZones() {
+    await loadDeliverySchedule();
     const zonesData = await fetchData('/admin/delivery-zones');
     const zonesList = document.getElementById('delivery-zones-list');
     zonesList.innerHTML = '';
@@ -1267,6 +1268,31 @@ async function loadDeliveryZones() {
         });
     }
 }
+
+async function loadDeliverySchedule() {
+    const schedule = await fetchData('/admin/delivery-schedule');
+    if (!schedule) return;
+    document.getElementById('schedule-enabled').checked = Boolean(schedule.enabled);
+    document.getElementById('schedule-cutoff').value = schedule.cutoff_time || '';
+    document.getElementById('schedule-morning-start').value = schedule.morning_start || '';
+    document.getElementById('schedule-morning-end').value = schedule.morning_end || '';
+}
+
+document.getElementById('delivery-schedule-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const enabled = document.getElementById('schedule-enabled').checked;
+    const data = {
+        enabled,
+        cutoff_time: document.getElementById('schedule-cutoff').value,
+        morning_start: document.getElementById('schedule-morning-start').value,
+        morning_end: document.getElementById('schedule-morning-end').value,
+    };
+    const result = await fetchData('/admin/delivery-schedule', 'PUT', data);
+    if (result) {
+        alert('截单设置已保存');
+        await loadDeliverySchedule();
+    }
+});
 
 async function showDeliveryZoneModal(zoneId = null) {
     const modal = document.getElementById('delivery-zone-modal');
@@ -1412,6 +1438,7 @@ async function loadOrders() {
                     <p>配送区域: ${escapeHtml(order.zone_name || order.zone_id || '未分配')} | 总金额: ¥${escapeHtml(order.total_amount)} | 配送费: ¥${escapeHtml(order.delivery_fee)} | 实付: ${formatCurrency(order.final_amount)}</p>
                     <p>收货人: ${escapeHtml(order.receiver_name)} | 电话: ${escapeHtml(order.receiver_phone)}</p>
                     <p>收货地址: ${escapeHtml(order.receiver_address)}</p>
+                    ${order.delivery_promise ? `<p>配送安排: ${escapeHtml(order.delivery_promise)}</p>` : ''}
                     ${refund ? `<p>退款：${refundLabels[refund.status] || '状态未知'}${refund.out_refund_no ? `，商户退款单号：${escapeHtml(refund.out_refund_no)}` : ''}${refund.refund_channel ? `，微信返回渠道：${{ ORIGINAL: '原路', BALANCE: '余额', OTHER_BALANCE: '其他余额账户', OTHER_BANKCARD: '其他银行卡' }[refund.refund_channel] || '待核对'}` : ''}</p>` : ''}
                     <div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee;">
                         ${itemsHtml}

@@ -25,6 +25,7 @@ ORDER_PAYMENT_COLUMNS = {
     'order_master': [
         ('transaction_id', 'VARCHAR(100) DEFAULT NULL'),
         ('paid_at', 'DATETIME DEFAULT NULL'),
+        ('delivery_promise', 'VARCHAR(100) DEFAULT NULL'),
     ],
 }
 

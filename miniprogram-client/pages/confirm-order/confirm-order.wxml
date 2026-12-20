@@ -35,10 +35,13 @@
         <image class="delivery-icon" src="/images/icons/clock.svg" mode="aspectFit" />
         <view class="delivery-text">
           <text class="delivery-label">预计送达</text>
-          <text class="delivery-value" wx:if="{{deliveryZone}}">{{deliveryZone.delivery_time}}</text>
+          <text class="delivery-value" wx:if="{{deliveryZone}}">{{deliverySchedule && deliverySchedule.enabled ? '查看下方安排' : deliveryZone.delivery_time}}</text>
           <text class="delivery-value loading" wx:else>--</text>
         </view>
       </view>
+    </view>
+    <view class="delivery-schedule-notice" wx:if="{{deliverySchedule && deliverySchedule.enabled}}">
+      当前预计：{{deliverySchedule.promise}}。每日 {{deliverySchedule.cutoff_time}} 截单；截单后付款安排次日 {{deliverySchedule.morning_start}}–{{deliverySchedule.morning_end}} 配送，凌晨付款安排当天上午。以付款成功时间为准。
     </view>
     <view class="delivery-fee-row" wx:if="{{deliveryZone}}">
       <text class="fee-label">配送费</text>

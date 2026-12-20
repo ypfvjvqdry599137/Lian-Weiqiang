@@ -108,6 +108,16 @@
 }
 
 /* 配送信息卡片 */
+.delivery-schedule-notice {
+  margin-bottom: 20rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: #fff7e8;
+  color: #8b5700;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
 .delivery-card {
   background: white;
   margin-bottom: 20rpx;

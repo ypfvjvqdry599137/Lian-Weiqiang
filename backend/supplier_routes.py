@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone, timedelta
 from extensions import db
 from status_utils import (
+    display_order_status,
     get_order_status_text,
     get_supplier_order_status_text,
     has_refund_hold,
@@ -228,6 +229,34 @@ def get_supplier_orders():
         'today_order_count': len(today_orders)
     }
     return jsonify({"supplier_orders": output, "summary": summary}), 200
+
+@supplier_bp.route('/orders/<int:order_id>/detail', methods=['GET'])
+def get_supplier_order_detail(order_id):
+    from models import SupplierOrder
+
+    supplier_id = request.args.get('supplier_id')
+    supplier_order = SupplierOrder.query.filter_by(id=order_id, supplier_id=supplier_id).first_or_404()
+    order = supplier_order.order
+    if order is None:
+        return jsonify({'message': '关联订单不存在'}), 404
+
+    block_reason = supplier_order_block_reason(order)
+    return jsonify({
+        'supplier_order_id': supplier_order.id,
+        'order_sn': order.order_sn,
+        'order_status_text': get_order_status_text(display_order_status(order)),
+        'supplier_status_text': block_reason or get_supplier_order_status_text(supplier_order.status),
+        'fulfillment_notice': block_reason,
+        'created_at': order.created_at.isoformat() + 'Z' if order.created_at else None,
+        'delivery_promise': order.delivery_promise,
+        'products': [{
+            'name': item.product_name,
+            'quantity': item.quantity,
+            'unit': item.unit,
+            'processing_option': item.processing_option,
+            'is_preorder': item.is_preorder,
+        } for item in sorted(order.items, key=lambda item: item.id)],
+    }), 200
 
 @supplier_bp.route('/orders/<int:order_id>/status', methods=['PUT'])
 def update_supplier_order_status(order_id):

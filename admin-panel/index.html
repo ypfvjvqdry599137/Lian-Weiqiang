@@ -107,6 +107,31 @@
                     <h2>📍 配送区域</h2>
                     <button class="btn btn-primary" onclick="showDeliveryZoneModal()">+ 添加配送区域</button>
                 </div>
+                <div class="data-card" style="margin-bottom: 20px;">
+                    <div class="data-card-content">
+                        <h3>每日截单与次日上午配送</h3>
+                        <p>按付款成功的北京时间判断。截单后付款安排次日上午配送；凌晨付款安排当天上午配送。未付款订单仅显示预计安排。</p>
+                        <form id="delivery-schedule-form">
+                            <div class="form-group checkbox">
+                                <input type="checkbox" id="schedule-enabled">
+                                <label for="schedule-enabled">启用截单规则</label>
+                            </div>
+                            <div class="form-group">
+                                <label for="schedule-cutoff">每日截单时间（北京时间）</label>
+                                <input type="time" id="schedule-cutoff">
+                            </div>
+                            <div class="form-group">
+                                <label for="schedule-morning-start">次日上午配送开始</label>
+                                <input type="time" id="schedule-morning-start">
+                            </div>
+                            <div class="form-group">
+                                <label for="schedule-morning-end">次日上午配送结束</label>
+                                <input type="time" id="schedule-morning-end">
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存截单设置</button>
+                        </form>
+                    </div>
+                </div>
                 <div id="delivery-zones-list" class="data-list"></div>
             </div>
 

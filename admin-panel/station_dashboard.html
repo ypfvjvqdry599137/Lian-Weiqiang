@@ -94,6 +94,7 @@
                         ${order.refund_status_text ? `<p>退款：${escapeHtml(order.refund_status_text)}</p>` : ''}
                         <p>收货人：${escapeHtml(order.receiver_name)} · ${escapeHtml(order.receiver_phone)}</p>
                         <p>地址：${escapeHtml(order.receiver_address)}</p>
+                        ${order.delivery_promise ? `<p>配送安排：${escapeHtml(order.delivery_promise)}</p>` : ''}
                         <p>商品：${order.items.map(item => `${escapeHtml(item.product_name)} × ${escapeHtml(item.quantity)} ${escapeHtml(item.unit)}`).join('、')}</p>
                         ${order.remark ? `<p>备注：${escapeHtml(order.remark)}</p>` : ''}`;
                     ordersElement.appendChild(card);

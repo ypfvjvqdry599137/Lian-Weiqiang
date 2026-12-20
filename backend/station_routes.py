@@ -109,6 +109,7 @@ def orders():
         'receiver_name': order.receiver_name,
         'receiver_phone': order.receiver_phone,
         'receiver_address': order.receiver_address,
+        'delivery_promise': order.delivery_promise,
         'remark': order.remark,
         'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S') if order.created_at else None,
         'items': [{'product_name': item.product_name, 'quantity': item.quantity, 'unit': item.unit}

@@ -1,0 +1,116 @@
+import os
+import sys
+import unittest
+from datetime import datetime, timezone
+from decimal import Decimal
+from unittest.mock import patch
+
+from flask import Flask
+import werkzeug
+from werkzeug.security import generate_password_hash
+
+if not hasattr(werkzeug, '__version__'):
+    werkzeug.__version__ = '3.0.0'
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+from admin_routes import admin_bp
+from auth import issue_token
+from client_routes import client_bp, mark_order_paid
+from delivery_schedule import delivery_promise, validate_schedule
+from extensions import db
+from models import DeliverySchedule, DeliveryZone, OrderMaster, User
+
+
+class DeliveryScheduleTest(unittest.TestCase):
+    def setUp(self):
+        self.app = Flask(__name__)
+        self.app.config.update(
+            TESTING=True,
+            SQLALCHEMY_DATABASE_URI='sqlite://',
+            SQLALCHEMY_TRACK_MODIFICATIONS=False,
+            AUTH_SIGNING_KEY='delivery-schedule-test-key-at-least-32-characters',
+            ADMIN_PASSWORD_HASH=generate_password_hash('test-password'),
+        )
+        db.init_app(self.app)
+        self.app.register_blueprint(admin_bp)
+        self.app.register_blueprint(client_bp)
+        self.ctx = self.app.app_context()
+        self.ctx.push()
+        db.create_all()
+        self.client = self.app.test_client()
+        token = issue_token('admin', 1, self.app.config['ADMIN_PASSWORD_HASH'])
+        self.admin_headers = {'Authorization': f'Bearer {token}'}
+        self.zone = DeliveryZone(zone_name='测试区', center_lng=Decimal('118'),
+                                 center_lat=Decimal('25'), delivery_time='30分钟')
+        db.session.add(self.zone)
+        db.session.commit()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        self.ctx.pop()
+
+    def test_admin_settings_and_public_quote(self):
+        settings = {'enabled': True, 'cutoff_time': '18:00',
+                    'morning_start': '08:00', 'morning_end': '10:00'}
+        self.assertEqual(self.client.put('/admin/delivery-schedule', json=settings).status_code, 401)
+        self.assertEqual(self.client.put('/admin/delivery-schedule', headers=self.admin_headers,
+                                         json=settings).status_code, 200)
+        self.assertEqual(self.client.get('/admin/delivery-schedule', headers=self.admin_headers)
+                         .get_json()['cutoff_time'], '18:00')
+        with patch('client_routes.check_delivery_available', return_value={
+            'available': True, 'zone': self.zone, 'distance': 100,
+        }):
+            quote = self.client.post('/client/delivery/check', json={
+                'lat': 25, 'lng': 118, 'goods_total': '20.00',
+            })
+        self.assertEqual(quote.status_code, 200)
+        self.assertEqual(quote.get_json()['delivery_schedule']['cutoff_time'], '18:00')
+        self.assertEqual(self.client.put('/admin/delivery-schedule', headers=self.admin_headers,
+                                         json={**settings, 'morning_end': '07:00'}).status_code, 400)
+        self.assertEqual(self.client.put('/admin/delivery-schedule', headers=self.admin_headers,
+                                         json={'enabled': False}).get_json()['enabled'], False)
+
+    def test_boundary_and_payment_snapshot(self):
+        schedule = DeliverySchedule(id=1, is_enabled=True, cutoff_time='18:00',
+                                    morning_start='08:00', morning_end='10:00')
+        db.session.add(schedule)
+        db.session.commit()
+        def utc(hour, minute):
+            return datetime(2026, 11, 17, hour, minute, tzinfo=timezone.utc)
+
+        self.assertEqual(delivery_promise(schedule, self.zone, utc(9, 59)), '预计付款后30分钟送达')
+        self.assertEqual(delivery_promise(schedule, self.zone, utc(10, 0)),
+                         '2026-11-18 08:00–10:00 配送')
+        self.assertEqual(delivery_promise(schedule, self.zone, utc(16, 30)),
+                         '2026-11-18 08:00–10:00 配送')
+        self.assertEqual(delivery_promise(schedule, self.zone, utc(23, 0)),
+                         '2026-11-18 08:00–10:00 配送')
+
+        user = User(openid='schedule-test-user')
+        db.session.add(user)
+        db.session.flush()
+        order = OrderMaster(order_sn='SCHEDULE-TEST', user_id=user.id,
+                            zone_id=self.zone.id, order_status=10)
+        db.session.add(order)
+        db.session.commit()
+        with patch('client_routes.split_order_to_supplier_orders'):
+            self.assertTrue(mark_order_paid(order, 'wechat-transaction', '2026-11-17T18:00:00+08:00'))
+        self.assertEqual(order.delivery_promise, '2026-11-18 08:00–10:00 配送')
+        self.assertEqual(order.paid_at, datetime(2026, 11, 17, 10, 0))
+        schedule.cutoff_time = '19:00'
+        self.assertEqual(order.delivery_promise, '2026-11-18 08:00–10:00 配送')
+
+    def test_invalid_times(self):
+        for values in (
+            {'cutoff_time': '18:00', 'morning_start': '10:00', 'morning_end': '08:00'},
+            {'cutoff_time': '09:00', 'morning_start': '08:00', 'morning_end': '10:00'},
+            {'cutoff_time': '18:00', 'morning_start': '08:00', 'morning_end': '13:00'},
+        ):
+            with self.assertRaises(ValueError):
+                validate_schedule(values)
+
+
+if __name__ == '__main__':
+    unittest.main()
