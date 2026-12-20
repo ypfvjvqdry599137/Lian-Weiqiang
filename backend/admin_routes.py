@@ -29,7 +29,6 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload, selectinload
 from sqlalchemy.exc import IntegrityError
-from werkzeug.utils import secure_filename
 from werkzeug.security import check_password_hash, generate_password_hash
 from auth import issue_token, require_admin
 
@@ -1923,8 +1922,9 @@ def upload_product_image():
     if not upload or not upload.filename:
         return jsonify({"message": "请选择要上传的图片"}), 400
 
-    original_filename = secure_filename(upload.filename)
-    extension = original_filename.rsplit('.', 1)[-1].lower() if '.' in original_filename else ''
+    # 上传文件会以随机 ID 重命名；先从原文件名读取后缀，避免中文名称被
+    # secure_filename 清空后变成单独的 "jpg"，导致有效图片被误判。
+    extension = upload.filename.rsplit('.', 1)[-1].lower() if '.' in upload.filename else ''
     if extension not in ALLOWED_PRODUCT_IMAGE_EXTENSIONS:
         return jsonify({"message": "仅支持 JPG、PNG、WebP 图片"}), 400
 

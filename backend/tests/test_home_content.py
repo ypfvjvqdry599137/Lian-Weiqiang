@@ -49,14 +49,14 @@ class HomeContentTestCase(unittest.TestCase):
         self.ctx.pop()
         self.uploads.cleanup()
 
-    def upload_image(self):
+    def upload_image(self, filename='banner.jpg'):
         image = Image.new('RGB', (48, 32), 'green')
         data = io.BytesIO()
         image.save(data, 'JPEG')
         data.seek(0)
         response = self.client.post(
             '/admin/uploads/product-image',
-            data={'image': (data, 'banner.jpg')},
+            data={'image': (data, filename)},
             headers=self.admin_headers,
             content_type='multipart/form-data',
         )
@@ -97,6 +97,11 @@ class HomeContentTestCase(unittest.TestCase):
         self.assertEqual(created.status_code, 201)
         categories = self.client.get('/client/categories').get_json()['categories']
         self.assertEqual(categories[0]['icon'], image['thumbnail_url'])
+
+    def test_chinese_jpg_filename_can_be_uploaded(self):
+        image = self.upload_image('鲜配居新鲜食材套餐.jpg')
+        self.assertTrue(image['image_url'].endswith('-detail.jpg'))
+        self.assertTrue(image['thumbnail_url'].endswith('-thumb.jpg'))
 
 
 if __name__ == '__main__':
