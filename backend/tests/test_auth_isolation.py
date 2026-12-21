@@ -153,6 +153,44 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertTrue(db.session.get(Product, product.id).is_active)
         self.assertEqual(self.client.get('/admin/products?is_active=true', headers=headers).get_json()['products'][0]['id'], product.id)
 
+    def test_bulk_product_category_update_is_atomic_and_keeps_product_state(self):
+        first = Product.query.first()
+        second = Product(name='inactive product', price=Decimal('3.00'),
+                         unit='item', is_active=False)
+        category = Category(name='蔬菜', is_active=True)
+        disabled_category = Category(name='已停用分类', is_active=False)
+        db.session.add_all((second, category, disabled_category))
+        db.session.commit()
+        url = '/admin/products/batch/category'
+        ids = [first.id, second.id]
+        headers = {'Authorization': 'Bearer ' + self.client.post(
+            '/admin/auth/login', json={'password': 'admin-test-password'}).get_json()['token']}
+
+        self.assertEqual(self.client.put(url, json={'ids': ids, 'category_id': category.id}).status_code, 401)
+        for payload in (
+            {'ids': [], 'category_id': category.id},
+            {'ids': [first.id, first.id], 'category_id': category.id},
+            {'ids': [first.id, True], 'category_id': category.id},
+            {'ids': ids, 'category_id': str(category.id)},
+        ):
+            self.assertEqual(self.client.put(url, headers=headers, json=payload).status_code, 400)
+        self.assertEqual(self.client.put(url, headers=headers, json={
+            'ids': ids, 'category_id': disabled_category.id}).status_code, 409)
+        self.assertEqual(self.client.put(url, headers=headers, json={
+            'ids': [first.id, 99999], 'category_id': category.id}).status_code, 409)
+        self.assertIsNone(db.session.get(Product, first.id).category_id)
+        self.assertIsNone(db.session.get(Product, second.id).category_id)
+
+        result = self.client.put(url, headers=headers, json={'ids': ids, 'category_id': category.id})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.get_json()['count'], 2)
+        self.assertEqual(db.session.get(Product, first.id).category_id, category.id)
+        self.assertEqual(db.session.get(Product, second.id).category_id, category.id)
+        self.assertTrue(db.session.get(Product, first.id).is_active)
+        self.assertFalse(db.session.get(Product, second.id).is_active)
+        listed = self.client.get('/admin/products', headers=headers).get_json()['products']
+        self.assertEqual({item['category_name'] for item in listed}, {'蔬菜'})
+
     def test_product_reorder_controls_client_display_order(self):
         first = Product.query.first()
         second = Product(name='second', price=Decimal('3.00'), unit='份', is_active=True, sales_count=12)

@@ -2177,6 +2177,35 @@ def batch_delete_products():
     db.session.commit()
     return jsonify({'message': '所选商品已下架', 'count': len(products)}), 200
 
+
+@admin_bp.route('/products/batch/category', methods=['PUT'])
+def batch_update_product_category():
+    from models import Category, Product
+
+    data = request.get_json(silent=True)
+    ids = data.get('ids') if isinstance(data, dict) else None
+    category_id = data.get('category_id') if isinstance(data, dict) else None
+    if (not isinstance(ids, list) or not 1 <= len(ids) <= 2000
+            or any(type(item) is not int or item <= 0 for item in ids)
+            or len(set(ids)) != len(ids)
+            or type(category_id) is not int or category_id <= 0):
+        return jsonify({'message': '请选择有效商品和目标分类'}), 400
+
+    category = db.session.get(Category, category_id)
+    if not category or not category.is_active:
+        return jsonify({'message': '目标分类不存在或已停用，请重新选择'}), 409
+
+    products = Product.query.filter(Product.id.in_(ids)).with_for_update().all()
+    if len(products) != len(ids):
+        db.session.rollback()
+        return jsonify({'message': '所选商品已变化，请刷新列表后重新选择'}), 409
+
+    for product in products:
+        product.category_id = category_id
+    db.session.commit()
+    return jsonify({'message': '商品分类已更新', 'count': len(products),
+                    'category_id': category_id, 'category_name': category.name}), 200
+
 # ==================== 库存管理 ====================
 
 @admin_bp.route('/products/<int:product_id>/stock', methods=['PUT'])

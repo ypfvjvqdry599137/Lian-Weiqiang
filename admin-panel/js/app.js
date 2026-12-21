@@ -593,6 +593,7 @@ async function loadDashboardStats() {
 let adminProducts = [];
 let productStatusFilter = 'active';
 let productReorderSaving = false;
+let productBatchCategorySaving = false;
 
 function getSelectedProductIds() {
     return Array.from(document.querySelectorAll('.product-select:checked'))
@@ -601,13 +602,18 @@ function getSelectedProductIds() {
 
 function syncProductSelection() {
     const checkboxes = Array.from(document.querySelectorAll('.product-select'));
-    const selectedCount = checkboxes.filter(input => input.checked).length;
+    const selected = checkboxes.filter(input => input.checked);
+    const selectedCount = selected.length;
     const selectAll = document.getElementById('products-select-all');
     selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
     selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
     selectAll.disabled = checkboxes.length === 0;
     document.getElementById('products-selected-count').textContent = `已选 ${selectedCount} 个`;
-    document.getElementById('products-batch-delete').disabled = selectedCount === 0;
+    const categorySelect = document.getElementById('products-batch-category');
+    document.getElementById('products-batch-category-save').disabled =
+        productBatchCategorySaving || selectedCount === 0 || !categorySelect.value;
+    document.getElementById('products-batch-delete').disabled =
+        selectedCount === 0 || selected.some(input => input.dataset.active !== 'true');
 }
 
 function toggleProductSelection(checked) {
@@ -627,7 +633,24 @@ async function loadProducts() {
     adminProducts = productsData.products;
     document.getElementById('products-active-count').textContent = adminProducts.filter(product => product.is_active).length;
     document.getElementById('products-inactive-count').textContent = adminProducts.filter(product => !product.is_active).length;
+    await loadBatchProductCategoryOptions();
     renderProducts();
+}
+
+async function loadBatchProductCategoryOptions() {
+    const select = document.getElementById('products-batch-category');
+    const previous = select.value;
+    const data = await fetchData('/admin/categories');
+    select.innerHTML = '<option value="">选择目标分类</option>';
+    const categories = data && Array.isArray(data.categories) ? data.categories.filter(category => category.is_active) : [];
+    categories.forEach(category => {
+        const option = document.createElement('option');
+        option.value = String(category.id);
+        option.textContent = category.name;
+        select.appendChild(option);
+    });
+    select.disabled = categories.length === 0;
+    select.value = categories.some(category => String(category.id) === previous) ? previous : '';
 }
 
 function setProductStatusFilter(status) {
@@ -660,6 +683,7 @@ function renderProducts() {
             card.innerHTML =
                 '<div class="data-card-content">' +
                     '<h4>' + escapeHtml(product.name) + ' <span class="product-status ' + (product.is_active ? 'product-status-active' : 'product-status-inactive') + '">' + (product.is_active ? '上架中' : '已下架') + '</span></h4>' +
+                    '<p>分类：' + escapeHtml(product.category_name || '未分类') + '</p>' +
                     '<p>' + escapeHtml(product.description || '无描述') + '</p>' +
                     '<p class="price">¥' + escapeHtml(product.price) + ' / ' + escapeHtml(product.unit) + '</p>' +
                     (product.flash_price ? '<p>限时特惠：¥' + escapeHtml(product.flash_price) + '，' + escapeHtml(product.flash_active ? '进行中' : '未开始或已结束') + '</p>' : '') +
@@ -682,7 +706,7 @@ function renderProducts() {
                         '</div>' : '') +
                 '</div>' +
                 '<div class="data-card-actions">' +
-                    (product.is_active ? '<input type="checkbox" class="product-select" value="' + product.id + '" onchange="syncProductSelection()" aria-label="选择' + escapeHtml(product.name) + '">' : '') +
+                    '<input type="checkbox" class="product-select" value="' + product.id + '" data-active="' + product.is_active + '" onchange="syncProductSelection()" aria-label="选择' + escapeHtml(product.name) + '">' +
                     '<button class="btn btn-sm btn-primary" onclick="showProductIngredientsModal(' + product.id + ')">配置原料</button>' +
                     '<button class="btn btn-sm btn-success" onclick="showProductModal(' + product.id + ')">编辑</button>' +
                     (product.is_active
@@ -1118,6 +1142,10 @@ async function setProductActive(productId, isActive) {
 async function batchDeleteProducts() {
     const ids = getSelectedProductIds();
     if (!ids.length) return;
+    if (ids.some(id => !adminProducts.find(product => product.id === id)?.is_active)) {
+        alert('批量下架只能选择上架中的商品');
+        return;
+    }
     if (!confirm(`确定要批量下架选中的 ${ids.length} 个商品吗？\n下架不影响历史订单或已上传图片。`)) return;
 
     const button = document.getElementById('products-batch-delete');
@@ -1129,6 +1157,34 @@ async function batchDeleteProducts() {
         await loadDashboardStats();
     } else {
         button.disabled = false;
+    }
+}
+
+async function batchUpdateProductCategory() {
+    if (productBatchCategorySaving) return;
+    const ids = getSelectedProductIds();
+    const select = document.getElementById('products-batch-category');
+    const categoryId = Number(select.value);
+    if (!ids.length || !Number.isSafeInteger(categoryId) || categoryId <= 0) {
+        alert('请先勾选商品并选择目标分类');
+        return;
+    }
+    const categoryName = select.selectedOptions[0].textContent;
+    if (!confirm(`确定将选中的 ${ids.length} 个商品归入“${categoryName}”吗？`)) return;
+
+    productBatchCategorySaving = true;
+    syncProductSelection();
+    try {
+        const result = await fetchData('/admin/products/batch/category', 'PUT', {
+            ids, category_id: categoryId
+        }, true);
+        if (result) {
+            await loadProducts();
+            alert(`已将 ${result.count} 个商品归入“${result.category_name}”`);
+        }
+    } finally {
+        productBatchCategorySaving = false;
+        syncProductSelection();
     }
 }
 

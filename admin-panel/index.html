@@ -104,8 +104,12 @@
                 <div class="product-bulk-actions">
                     <label><input type="checkbox" id="products-select-all" onchange="toggleProductSelection(this.checked)"> 全选当前商品</label>
                     <span id="products-selected-count" aria-live="polite">已选 0 个</span>
+                    <select id="products-batch-category" aria-label="批量选择商品分类" onchange="syncProductSelection()" disabled>
+                        <option value="">选择目标分类</option>
+                    </select>
+                    <button type="button" id="products-batch-category-save" class="btn btn-primary" onclick="batchUpdateProductCategory()" disabled>批量修改分类</button>
                     <button type="button" id="products-batch-delete" class="btn btn-danger" onclick="batchDeleteProducts()" disabled>批量下架</button>
-                    <span class="product-bulk-hint">下架不影响历史订单和已上传图片</span>
+                    <span class="product-bulk-hint">下架仅适用于上架商品，不影响历史订单和已上传图片</span>
                 </div>
                 <div id="products-list" class="data-list"></div>
             </div>
