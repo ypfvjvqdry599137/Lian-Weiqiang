@@ -110,12 +110,31 @@
 /* 配送信息卡片 */
 .delivery-schedule-notice {
   margin-bottom: 20rpx;
-  padding: 16rpx 20rpx;
-  border-radius: 12rpx;
-  background: #fff7e8;
-  color: #8b5700;
-  font-size: 24rpx;
+  padding: 22rpx 24rpx;
+  border-radius: 16rpx;
+  border: 2rpx solid #f7b47b;
+  border-left: 8rpx solid #e65b16;
+  background: #fff1e7;
+  color: #84370e;
+  font-size: 25rpx;
   line-height: 1.5;
+}
+
+.delivery-schedule-title {
+  color: #b43b09;
+  font-size: 30rpx;
+  font-weight: 700;
+  margin-bottom: 8rpx;
+}
+
+.delivery-schedule-time {
+  color: #8d2f09;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.delivery-schedule-detail {
+  margin-top: 6rpx;
 }
 
 .delivery-card {

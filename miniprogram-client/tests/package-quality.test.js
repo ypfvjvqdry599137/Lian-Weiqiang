@@ -17,7 +17,8 @@ describe('Mini program package quality', () => {
   test('injects only required components', () => {
     const config = JSON.parse(fs.readFileSync(path.join(projectRoot, 'app.json'), 'utf8'));
     expect(config.lazyCodeLoading).toBe('requiredComponents');
-    expect(config.requiredPrivateInfos).toEqual(['getLocation', 'chooseLocation']);
+    expect(config.requiredPrivateInfos).toEqual(['getFuzzyLocation', 'chooseLocation']);
+    expect(config.permission['scope.userFuzzyLocation']).toBeDefined();
   });
 
   test('bundled images and audio stay below 200 KiB', () => {

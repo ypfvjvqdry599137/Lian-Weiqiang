@@ -55,7 +55,10 @@ const wx = {
   setNavigationBarTitle: jest.fn(),
   request: jest.fn(),
   chooseLocation: jest.fn(),
-  getLocation: jest.fn(),
+  getFuzzyLocation: jest.fn(),
+  getPrivacySetting: jest.fn(),
+  openPrivacyContract: jest.fn(),
+  requirePrivacyAuthorize: jest.fn(),
   requestPayment: jest.fn(),
   login: jest.fn()
 };

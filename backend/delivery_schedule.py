@@ -61,6 +61,12 @@ def delivery_promise(schedule, zone, at_utc=None):
 def delivery_preview(schedule, zone, at_utc=None):
     payload = schedule_payload(schedule)
     if payload['enabled']:
-        payload['promise'] = delivery_promise(schedule, zone, at_utc)
+        now = (at_utc or datetime.now(timezone.utc)).astimezone(CHINA_TIMEZONE)
+        local_time = now.time().replace(tzinfo=None)
+        payload['promise'] = delivery_promise(schedule, zone, now)
+        payload['is_scheduled_morning'] = (
+            local_time < time.fromisoformat(schedule.morning_start)
+            or local_time >= time.fromisoformat(schedule.cutoff_time)
+        )
         payload['payment_time_basis'] = True
     return payload

@@ -180,6 +180,23 @@ describe('Confirm order page', () => {
     expect(page.data.finalPrice).toBe('20.00');
   });
 
+  test('checkout marks only scheduled morning delivery for a prominent notice', () => {
+    page.setData({ selectedAddress: { id: 12, lng: '116.1', lat: '39.9' } });
+    mockRequestByUrl([{ match: '/client/delivery/check', data: {
+      available: true, zone_id: 1, zone_name: 'Central', delivery_fee: '0.00',
+      delivery_schedule: { enabled: true, promise: '预计付款后40分钟送达' }
+    } }]);
+    page.checkDeliveryRange();
+    expect(page.data.isMorningDelivery).toBe(false);
+
+    mockRequestByUrl([{ match: '/client/delivery/check', data: {
+      available: true, zone_id: 1, zone_name: 'Central', delivery_fee: '0.00',
+      delivery_schedule: { enabled: true, promise: '2026-11-18 08:00–10:00 配送' }
+    } }]);
+    page.checkDeliveryRange();
+    expect(page.data.isMorningDelivery).toBe(true);
+  });
+
   test('submitOrder validates before posting', () => {
     page.setData({ selectedAddress: null });
     page.submitOrder();
@@ -217,7 +234,7 @@ describe('Confirm order page', () => {
     });
   });
 
-  test('submitOrder confirm path still calls payOrder and cancel path redirects', () => {
+  test('submitOrder goes straight to payment without a confirmation modal or duplicate order', () => {
     mockRequestByUrl([
       {
         match: '/client/orders',
@@ -237,23 +254,12 @@ describe('Confirm order page', () => {
     });
 
     page.payOrder = jest.fn();
-    wx.showModal.mockImplementation(({ success }) => {
-      success({ confirm: true });
-    });
-
     page.submitOrder();
     expect(page.payOrder).toHaveBeenCalledWith('ORD20260815001');
-
-    wx.showModal.mockImplementation(({ success }) => {
-      success({ confirm: false });
-    });
-
-    page.payOrder.mockClear();
+    expect(wx.showModal).not.toHaveBeenCalled();
     page.submitOrder();
-    expect(wx.redirectTo).toHaveBeenCalledWith({
-      url: '/pages/orders/orders'
-    });
-    expect(page.payOrder).not.toHaveBeenCalled();
+    expect(page.payOrder).toHaveBeenCalledTimes(1);
+    expect(wx.request).toHaveBeenCalledTimes(1);
   });
 
   test('payOrder runs payment flow and redirects on success', async () => {
@@ -299,7 +305,8 @@ describe('Confirm order page', () => {
     });
   });
 
-  test('payOrder cancel shows a cancel toast', async () => {
+  test('payOrder cancel returns to existing order so it can be retried', async () => {
+    jest.useFakeTimers();
     mockRequestByUrl([
       {
         match: '/client/orders/ORD20260815003/wechat-pay',
@@ -320,10 +327,12 @@ describe('Confirm order page', () => {
     });
 
     await page.payOrder('ORD20260815003');
+    jest.runAllTimers();
 
     expect(wx.showToast).toHaveBeenCalledWith({
-      title: '已取消支付',
+      title: '已取消支付，可在订单中继续支付',
       icon: 'none'
     });
+    expect(wx.redirectTo).toHaveBeenCalledWith({ url: '/pages/orders/orders' });
   });
 });

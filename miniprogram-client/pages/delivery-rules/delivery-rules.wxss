@@ -1,0 +1,49 @@
+.rules-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24rpx;
+  background: #f5f6f8;
+}
+
+.rules-intro,
+.rules-state,
+.zone-card {
+  padding: 28rpx;
+  border-radius: 18rpx;
+  background: #fff;
+}
+
+.rules-intro {
+  margin-bottom: 20rpx;
+  color: #69756c;
+  font-size: 25rpx;
+  line-height: 1.6;
+}
+
+.rules-state {
+  text-align: center;
+  color: #87928a;
+  font-size: 27rpx;
+}
+
+.rules-retry {
+  color: #31a45c;
+}
+
+.zone-card {
+  margin-bottom: 20rpx;
+}
+
+.zone-title {
+  margin-bottom: 16rpx;
+  color: #23352a;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.zone-line {
+  margin-top: 12rpx;
+  color: #546157;
+  font-size: 26rpx;
+  line-height: 1.5;
+}

@@ -3,7 +3,10 @@
     "pages/index/index",
     "pages/category/category",
     "pages/cart/cart",
+    "pages/mine/mine",
+    "pages/privacy/privacy",
     "pages/address/address",
+    "pages/delivery-rules/delivery-rules",
     "pages/confirm-order/confirm-order",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
@@ -17,11 +20,14 @@
   },
   "permission": {
     "scope.userLocation": {
-      "desc": "用于定位附近收货地点并判断配送范围"
+      "desc": "用于打开地图选择收货位置"
+    },
+    "scope.userFuzzyLocation": {
+      "desc": "用于选址时将地图预设到附近区域"
     }
   },
   "requiredPrivateInfos": [
-    "getLocation",
+    "getFuzzyLocation",
     "chooseLocation"
   ],
   "style": "v2",

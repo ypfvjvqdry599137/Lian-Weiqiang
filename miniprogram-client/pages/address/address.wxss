@@ -6,31 +6,30 @@
 
 /* 地址列表样式 */
 .add-btn {
-  margin: 30rpx;
+  position: fixed;
+  left: 30rpx;
+  right: 30rpx;
+  bottom: calc(24rpx + env(safe-area-inset-bottom));
+  z-index: 10;
   padding: 30rpx;
-  background: #fff;
-  border-radius: 16rpx;
+  background: #4CAF50;
+  border-radius: 50rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 16rpx;
   font-size: 32rpx;
-  color: #4CAF50;
+  color: #fff;
   box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
 }
 
-.add-btn .icon {
-  font-size: 40rpx;
-  font-weight: bold;
-}
-
-.add-icon-img {
-  width: 32rpx;
-  height: 32rpx;
+.add-icon {
+  font-size: 38rpx;
+  line-height: 1;
 }
 
 .address-items {
-  padding: 0 30rpx;
+  padding: 30rpx 30rpx calc(170rpx + env(safe-area-inset-bottom));
 }
 
 .address-item {

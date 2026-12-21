@@ -72,6 +72,7 @@ describe('App authenticated requests', () => {
           payment: { package: 'prepay_id=test' },
           delivery_schedule: {
             enabled: true,
+            is_scheduled_morning: true,
             promise: '2026-11-18 08:00–10:00 配送',
             cutoff_time: '18:00',
             morning_start: '08:00',
@@ -84,7 +85,7 @@ describe('App authenticated requests', () => {
     });
     await app.payWechatOrder('ORDER-1');
     expect(wx.showModal).toHaveBeenCalledWith(expect.objectContaining({
-      title: '配送时间提醒',
+      title: '请确认早间配送',
       content: expect.stringContaining('2026-11-18 08:00–10:00 配送')
     }));
     expect(wx.requestPayment).toHaveBeenCalledWith(expect.objectContaining({ package: 'prepay_id=test' }));
@@ -94,11 +95,40 @@ describe('App authenticated requests', () => {
     ]);
   });
 
+  test('normal delivery opens WeChat payment without a schedule modal', async () => {
+    wx.requestPayment.mockImplementation(({ success }) => success({}));
+    wx.request.mockImplementation(({ url, success }) => {
+      success({ statusCode: 200, data: url.endsWith('/wechat-pay') ? {
+        payment: { package: 'prepay_id=test' },
+        delivery_schedule: { enabled: true, is_scheduled_morning: false,
+          promise: '预计付款后40分钟送达' }
+      } : { order_status: 20 } });
+    });
+    await app.payWechatOrder('ORDER-NORMAL');
+    expect(wx.showModal).not.toHaveBeenCalled();
+    expect(wx.requestPayment).toHaveBeenCalledTimes(1);
+  });
+
+  test('dated promise from an older server still warns before payment', async () => {
+    wx.showModal.mockImplementation(({ success }) => success({ confirm: true }));
+    wx.requestPayment.mockImplementation(({ success }) => success({}));
+    wx.request.mockImplementation(({ url, success }) => {
+      success({ statusCode: 200, data: url.endsWith('/wechat-pay') ? {
+        payment: { package: 'prepay_id=test' },
+        delivery_schedule: { enabled: true, promise: '2026-11-18 08:00–10:00 配送' }
+      } : { order_status: 20 } });
+    });
+    await app.payWechatOrder('ORDER-OLD-SERVER');
+    expect(wx.showModal).toHaveBeenCalledTimes(1);
+    expect(wx.requestPayment).toHaveBeenCalledTimes(1);
+  });
+
   test('declining delivery arrangement does not open WeChat payment', async () => {
     wx.showModal.mockImplementation(({ success }) => success({ cancel: true }));
     wx.request.mockImplementation(({ success }) => success({ statusCode: 200, data: {
       payment: { package: 'prepay_id=test' },
-      delivery_schedule: { enabled: true, promise: '次日上午配送', cutoff_time: '18:00',
+      delivery_schedule: { enabled: true, is_scheduled_morning: true,
+        promise: '次日上午配送', cutoff_time: '18:00',
         morning_start: '08:00', morning_end: '10:00' }
     } }));
     await expect(app.payWechatOrder('ORDER-2')).rejects.toEqual({ errMsg: 'requestPayment:fail cancel' });

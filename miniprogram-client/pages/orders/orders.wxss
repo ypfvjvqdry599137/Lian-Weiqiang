@@ -2,8 +2,7 @@
   padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 }
 
-.tabs {
-  display: flex;
+.tabs-scroll {
   background: white;
   margin-bottom: 20rpx;
   position: sticky;
@@ -11,10 +10,16 @@
   z-index: 10;
 }
 
+.tabs {
+  display: inline-flex;
+  min-width: 100%;
+  white-space: nowrap;
+}
+
 .tab-item {
-  flex: 1;
+  flex: none;
   text-align: center;
-  padding: 30rpx 0;
+  padding: 30rpx 28rpx;
   font-size: 28rpx;
   color: #666;
   position: relative;

@@ -1,0 +1,52 @@
+<view class="mine-page">
+  <view class="mine-card profile-card">
+    <view class="profile-avatar">
+      <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill" />
+      <image wx:else class="avatar-placeholder" src="/images/icons/user-active.svg" mode="aspectFit" />
+    </view>
+    <view class="profile-details">
+      <text class="profile-name">{{displayName}}</text>
+      <text class="profile-subtitle">新鲜食材，安心到家</text>
+    </view>
+  </view>
+
+  <view class="mine-card orders-card">
+    <view class="card-heading">我的订单</view>
+    <view class="order-shortcuts">
+      <view class="order-shortcut" wx:for="{{orderShortcuts}}" wx:key="tab" bindtap="goToOrders" data-tab="{{item.tab}}" hover-class="mine-row-hover">
+        <view class="shortcut-circle">{{item.glyph}}</view>
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="mine-card link-card">
+    <view class="mine-row" bindtap="goToAddresses" hover-class="mine-row-hover">
+      <text>收货地址</text><text class="row-arrow">›</text>
+    </view>
+    <view class="mine-row" bindtap="goToDeliveryRules" hover-class="mine-row-hover">
+      <text>配送与运费规则</text><text class="row-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="mine-card link-card">
+    <view class="mine-row" bindtap="goToPrivacy" hover-class="mine-row-hover">
+      <text>隐私政策</text><text class="row-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="bottom-nav">
+    <view class="bottom-nav-item" hover-class="bottom-nav-hover" bindtap="goToIndex">
+      <image class="nav-icon-img" src="/images/icons/home.svg" /><text class="nav-text">首页</text>
+    </view>
+    <view class="bottom-nav-item" hover-class="bottom-nav-hover" bindtap="goToCategory">
+      <image class="nav-icon-img" src="/images/icons/category.svg" /><text class="nav-text">分类</text>
+    </view>
+    <view class="bottom-nav-item" hover-class="bottom-nav-hover" bindtap="goToCart">
+      <image class="nav-icon-img" src="/images/icons/cart.svg" /><text class="nav-text">购物车</text>
+    </view>
+    <view class="bottom-nav-item active">
+      <image class="nav-icon-img" src="/images/icons/user-active.svg" /><text class="nav-text">我的</text>
+    </view>
+  </view>
+</view>

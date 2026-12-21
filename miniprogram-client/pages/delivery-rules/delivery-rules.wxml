@@ -1,0 +1,18 @@
+<view class="rules-page">
+  <view class="rules-intro">配送范围和运费按收货地址所属区域计算，实际费用以提交订单页为准。</view>
+
+  <view wx:if="{{loading}}" class="rules-state">正在加载配送规则...</view>
+  <view wx:elif="{{loadFailed}}" class="rules-state rules-retry" bindtap="loadRules">加载失败，点击重试</view>
+  <view wx:elif="{{zones.length === 0}}" class="rules-state">暂无配送区域</view>
+  <view wx:else class="zone-list">
+    <view class="zone-card" wx:for="{{zones}}" wx:key="id">
+      <view class="zone-title">{{item.name}}</view>
+      <view class="zone-line">{{item.radiusText}}</view>
+      <view class="zone-line">{{item.minimumText}}</view>
+      <view class="zone-line" wx:if="{{item.nearbyText}}">{{item.nearbyText}}</view>
+      <view class="zone-line">{{item.feeText}}</view>
+      <view class="zone-line" wx:if="{{item.thresholdText}}">{{item.thresholdText}}</view>
+      <view class="zone-line" wx:if="{{item.deliveryTime}}">预计送达：{{item.deliveryTime}}</view>
+    </view>
+  </view>
+</view>

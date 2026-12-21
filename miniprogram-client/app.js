@@ -1,3 +1,5 @@
+const { isMorningDelivery } = require('./utils/delivery-schedule');
+
 App({
   globalData: {
     userInfo: null,
@@ -117,13 +119,13 @@ App({
       });
 
       const schedule = prepay.delivery_schedule;
-      if (schedule && schedule.enabled) {
+      if (isMorningDelivery(schedule)) {
         const confirmed = await new Promise((resolve, reject) => {
           wx.showModal({
-            title: '配送时间提醒',
-            content: `当前预计：${schedule.promise}。每日 ${schedule.cutoff_time} 截单，截单后付款安排次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送；凌晨付款安排当天上午。以付款成功时间为准。`,
-            confirmText: '继续支付',
-            cancelText: '暂不支付',
+            title: '请确认早间配送',
+            content: `当前付款预计 ${schedule.promise}。请确认可以在该时段收货后再支付；实际安排以付款成功时间为准。`,
+            confirmText: '确认支付',
+            cancelText: '返回订单',
             success: (res) => resolve(Boolean(res.confirm)),
             fail: reject
           });

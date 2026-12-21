@@ -264,9 +264,9 @@ Page({
     });
   },
 
-  goToOrders(e) {
+  goToMine(e) {
     wx.redirectTo({
-      url: '/pages/orders/orders'
+      url: '/pages/mine/mine'
     });
   },
 

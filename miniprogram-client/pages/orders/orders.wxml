@@ -1,10 +1,14 @@
 <view class="container">
-  <view class="tabs">
-    <view class="tab-item {{currentTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">全部</view>
-    <view class="tab-item {{currentTab === 'pending' ? 'active' : ''}}" bindtap="switchTab" data-tab="pending">待处理</view>
-    <view class="tab-item {{currentTab === 'completed' ? 'active' : ''}}" bindtap="switchTab" data-tab="completed">已完成</view>
-    <view class="tab-item {{currentTab === 'canceled' ? 'active' : ''}}" bindtap="switchTab" data-tab="canceled">已关闭</view>
-  </view>
+  <scroll-view class="tabs-scroll" scroll-x="true" scroll-into-view="{{selectedTabId}}" show-scrollbar="false">
+    <view class="tabs">
+      <view id="tab-all" class="tab-item {{currentTab === 'all' ? 'active' : ''}}" bindtap="switchTab" data-tab="all">全部</view>
+      <view id="tab-unpaid" class="tab-item {{currentTab === 'unpaid' ? 'active' : ''}}" bindtap="switchTab" data-tab="unpaid">待付款</view>
+      <view id="tab-preparing" class="tab-item {{currentTab === 'preparing' ? 'active' : ''}}" bindtap="switchTab" data-tab="preparing">待配货</view>
+      <view id="tab-delivering" class="tab-item {{currentTab === 'delivering' ? 'active' : ''}}" bindtap="switchTab" data-tab="delivering">配送中</view>
+      <view id="tab-completed" class="tab-item {{currentTab === 'completed' ? 'active' : ''}}" bindtap="switchTab" data-tab="completed">已完成</view>
+      <view id="tab-canceled" class="tab-item {{currentTab === 'canceled' ? 'active' : ''}}" bindtap="switchTab" data-tab="canceled">已关闭</view>
+    </view>
+  </scroll-view>
 
   <view class="order-list">
     <view class="order-card" wx:for="{{orders}}" wx:key="order_sn" bindtap="goToDetail" data-id="{{item.order_sn}}">
@@ -54,7 +58,7 @@
       <image class="nav-icon-img" src="/images/icons/cart.svg" />
       <text class="nav-text">购物车</text>
     </view>
-    <view class="bottom-nav-item active">
+    <view class="bottom-nav-item active" bindtap="goToMine">
       <image class="nav-icon-img" src="/images/icons/user-active.svg" />
       <text class="nav-text">我的</text>
     </view>

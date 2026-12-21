@@ -1,5 +1,6 @@
 const app = getApp();
 const { hidePrivateShareMenu } = require('../../utils/share');
+const { isMorningDelivery } = require('../../utils/delivery-schedule');
 
 Page({
   data: {
@@ -9,6 +10,7 @@ Page({
     deliveryZones: [],
     deliveryZone: null,
     deliverySchedule: null,
+    isMorningDelivery: false,
     inRange: false,
     remark: '',
     finalPrice: '0.00',
@@ -80,7 +82,7 @@ Page({
     this._deliveryRequestId = checkId;
     const addr = this.data.selectedAddress;
     if (!addr) {
-      this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
       this.calculateFinalPrice();
       return;
     }
@@ -88,7 +90,7 @@ Page({
     const lng = parseFloat(addr.lng);
     const lat = parseFloat(addr.lat);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-      this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
       this.calculateFinalPrice();
       wx.showToast({ title: '请选择带定位的收货地址', icon: 'none' });
       return;
@@ -118,16 +120,17 @@ Page({
               distance: data.distance
             },
             deliverySchedule: data.delivery_schedule || null,
+            isMorningDelivery: isMorningDelivery(data.delivery_schedule),
             inRange: true
           });
         } else {
-          this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
+          this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
         }
         this.calculateFinalPrice();
       },
       fail: () => {
         if (checkId !== this._deliveryRequestId) return;
-        this.setData({ deliveryZone: null, deliverySchedule: null, inRange: false });
+        this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
         this.calculateFinalPrice();
       }
     });
@@ -181,6 +184,7 @@ Page({
   },
 
   submitOrder() {
+    if (this._submitting) return;
     if (!this.data.selectedAddress) {
       wx.showToast({ title: '请先选择收货地址', icon: 'none' });
       return;
@@ -198,6 +202,7 @@ Page({
       return;
     }
 
+    this._submitting = true;
     wx.showLoading({ title: '提交中...' });
 
     app.request({
@@ -216,25 +221,14 @@ Page({
         wx.hideLoading();
         if (res.data && res.data.order_sn) {
           const orderSn = res.data.order_sn;
-          const schedule = res.data.delivery_schedule;
-          wx.showModal({
-            title: '订单提交成功',
-            content: schedule && schedule.enabled
-              ? `${schedule.promise}。按付款成功时间判断，${schedule.cutoff_time} 后付款改为次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送。是否立即支付？`
-              : '是否立即支付？',
-            success: (modalRes) => {
-              if (modalRes.confirm) {
-                this.payOrder(orderSn);
-              } else {
-                wx.redirectTo({
-                  url: '/pages/orders/orders'
-                });
-              }
-            }
-          });
+          this.payOrder(orderSn);
+        } else {
+          this._submitting = false;
+          wx.showToast({ title: '订单提交失败，请重试', icon: 'none' });
         }
       },
       fail: (error) => {
+        this._submitting = false;
         wx.hideLoading();
         if (error && error.statusCode === 409) {
           this.loadCart();
@@ -262,12 +256,15 @@ Page({
       const errorMessage = error && error.errMsg ? String(error.errMsg) : '';
       if (errorMessage.includes('cancel')) {
         wx.showToast({
-          title: '已取消支付',
+          title: '已取消支付，可在订单中继续支付',
           icon: 'none'
         });
-        return;
+      } else {
+        wx.showToast({ title: '支付失败，请到订单中重试', icon: 'none' });
       }
-      wx.showToast({ title: '支付失败', icon: 'none' });
+      setTimeout(() => {
+        wx.redirectTo({ url: '/pages/orders/orders' });
+      }, 1200);
     }
   }
 })

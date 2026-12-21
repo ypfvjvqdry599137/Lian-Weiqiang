@@ -1,0 +1,32 @@
+<scroll-view class="privacy-page" scroll-y="true">
+  <view class="privacy-card">
+    <view class="privacy-title">鲜配居隐私说明</view>
+    <view class="privacy-intro">我们仅为提供选购、收货与配送服务处理以下信息。首次使用需要隐私授权的功能时，微信会按平台规则请求您的同意；此前已同意的用户无需在新增地址页重复勾选。</view>
+
+    <view class="privacy-section">
+      <view class="privacy-heading">一、我们收集的信息</view>
+      <view class="privacy-paragraph"><text class="privacy-strong">1. 账号标识：</text>使用微信 OpenID 识别您的账号，保存购物车、地址和订单。</view>
+      <view class="privacy-paragraph"><text class="privacy-strong">2. 您填写的收货信息：</text>收货人姓名、联系电话、地图选定的地址及楼栋门牌号，用于确认收货地点和完成配送。</view>
+      <view class="privacy-paragraph"><text class="privacy-strong">3. 位置信息：</text>仅在您点击地图选址时，尝试获取一次模糊位置，以便地图优先显示附近区域；最终收货点由您在地图中确认。我们不持续追踪您的位置。</view>
+      <view class="privacy-paragraph"><text class="privacy-strong">4. 订单与支付信息：</text>记录所购商品、金额、配送安排与支付状态。付款由微信支付处理，我们不接收您的银行卡密码。</view>
+    </view>
+
+    <view class="privacy-section">
+      <view class="privacy-heading">二、我们如何使用信息</view>
+      <view class="privacy-paragraph">收货地址和选定的位置用于判断配送范围、计算运费、安排备货与送货。与订单关联的收货人、电话和地址会在商家主后台、负责配送的站点及该订单的供应商备货单详情中显示，以便完成订单。</view>
+      <view class="privacy-paragraph">订单商品与状态用于备货、配送及售后处理；供应商只能查看分配给自己的备货单。</view>
+    </view>
+
+    <view class="privacy-section">
+      <view class="privacy-heading">三、您的选择</view>
+      <view class="privacy-paragraph">您可以在“收货地址”中新增、修改或删除地址。若不允许获取模糊位置，仍可在地图中手动搜索并确认收货点。</view>
+      <view class="privacy-paragraph">微信可能在您首次使用相关功能，或隐私信息类型发生变化时，再次请求授权。</view>
+    </view>
+
+    <view class="privacy-section">
+      <view class="privacy-heading">四、完整隐私保护指引</view>
+      <view class="privacy-paragraph">关于信息保存、保护和您的权利，请查阅微信公众平台发布的《{{privacyContractName}}》。</view>
+      <button class="privacy-contract-button" bindtap="openPrivacyContract">查看完整隐私保护指引</button>
+    </view>
+  </view>
+</scroll-view>

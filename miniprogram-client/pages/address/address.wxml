@@ -1,12 +1,6 @@
 <view class="container">
   <!-- 地址列表 -->
   <view wx:if="{{mode === 'list'}}" class="address-list">
-    <!-- 添加按钮 -->
-    <view class="add-btn" hover-class="add-btn-hover" bindtap="goToAdd">
-      <image class="add-icon-img" src="/images/icons/plus-dark.svg" mode="aspectFit" />
-      <text>新增收货地址</text>
-    </view>
-
     <!-- 地址列表 -->
     <view class="address-items">
       <view
@@ -34,6 +28,10 @@
         </view>
       </view>
     </view>
+    <view class="add-btn" hover-class="add-btn-hover" bindtap="goToAdd">
+      <text class="add-icon">＋</text>
+      <text>新增收货地址</text>
+    </view>
   </view>
 
   <!-- 添加/编辑地址 -->
@@ -45,7 +43,7 @@
       </view>
       <text class="form-title">{{mode === 'add' ? '新增地址' : '编辑地址'}}</text>
     </view>
-    
+
     <view class="form-group">
       <view class="form-label">收货人</view>
       <input 
@@ -75,7 +73,20 @@
         <text class="location-text">{{form.address || '点击选择收货地址'}}</text>
         <image class="location-icon-img" src="/images/icons/location-green.svg" mode="aspectFit" />
       </view>
-      <view class="location-tip">允许定位后，地图会优先显示当前位置。请选实际收货点；位置不准时可点地图左下角定位按钮或搜索。</view>
+      <view class="location-tip">允许模糊定位后，地图会优先显示大致区域。请在地图中搜索或移动地图，确认实际收货点。</view>
+    </view>
+
+    <view class="form-group">
+      <view class="form-label">楼栋门牌号</view>
+      <input
+        class="form-input"
+        placeholder="例如：3号楼2单元601室"
+        value="{{form.detail_address}}"
+        maxlength="100"
+        data-field="detail_address"
+        bindinput="onInput"
+      />
+      <view class="location-tip">请补充楼栋、单元、房号或具体门牌，方便准确配送。</view>
     </view>
     
     <view class="form-group default-switch">

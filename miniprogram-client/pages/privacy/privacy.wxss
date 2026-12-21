@@ -1,0 +1,57 @@
+.privacy-page {
+  height: 100vh;
+  box-sizing: border-box;
+  background: #f5f6f8;
+}
+
+.privacy-card {
+  margin: 24rpx;
+  padding: 36rpx 32rpx 52rpx;
+  border-radius: 20rpx;
+  background: #fff;
+  color: #29332d;
+}
+
+.privacy-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  text-align: center;
+}
+
+.privacy-intro,
+.privacy-paragraph {
+  font-size: 27rpx;
+  line-height: 1.75;
+}
+
+.privacy-intro {
+  margin-top: 24rpx;
+  color: #5e6c62;
+}
+
+.privacy-section {
+  margin-top: 38rpx;
+}
+
+.privacy-heading {
+  margin-bottom: 16rpx;
+  font-size: 31rpx;
+  font-weight: 700;
+  color: #243629;
+}
+
+.privacy-paragraph {
+  margin-bottom: 14rpx;
+}
+
+.privacy-strong {
+  font-weight: 600;
+}
+
+.privacy-contract-button {
+  margin-top: 24rpx;
+  border-radius: 40rpx;
+  background: #4caf50;
+  color: #fff;
+  font-size: 28rpx;
+}

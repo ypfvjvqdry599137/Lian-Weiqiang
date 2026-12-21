@@ -1,5 +1,5 @@
 const HOME_TITLE = '鲜配居，新鲜食材送到家';
-const SHARE_COVER = '/images/categories/cat-vegetable.jpg';
+const SHARE_COVER = '/images/share/fresh-food.jpg';
 
 function showPublicShareMenu() {
   if (typeof wx.showShareMenu === 'function') {

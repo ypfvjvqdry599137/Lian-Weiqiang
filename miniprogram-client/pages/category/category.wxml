@@ -54,7 +54,7 @@
       <image class="nav-icon-img" src="/images/icons/cart.svg" />
       <text class="nav-text">购物车</text>
     </view>
-    <view class="bottom-nav-item" hover-class="bottom-nav-hover" bindtap="goToOrders">
+    <view class="bottom-nav-item" hover-class="bottom-nav-hover" bindtap="goToMine">
       <image class="nav-icon-img" src="/images/icons/user.svg" />
       <text class="nav-text">我的</text>
     </view>

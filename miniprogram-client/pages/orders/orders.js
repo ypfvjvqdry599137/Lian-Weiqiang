@@ -4,7 +4,10 @@ const { hidePrivateShareMenu } = require('../../utils/share');
 const TAB_STATUS_MAP = {
   all: null,
   pending: [10, 20, 30, 40],
-  completed: [50],
+  unpaid: [10],
+  preparing: [20],
+  delivering: [30],
+  completed: [40, 50],
   canceled: [60, 70]
 };
 
@@ -12,11 +15,14 @@ Page({
   data: {
     allOrders: [],
     orders: [],
-    currentTab: 'all'
+    currentTab: 'all',
+    selectedTabId: 'tab-all'
   },
 
-  onLoad() {
-    this.loadOrders();
+  onLoad(options = {}) {
+    const tab = options.tab;
+    const currentTab = Object.prototype.hasOwnProperty.call(TAB_STATUS_MAP, tab) ? tab : 'all';
+    this.setData({ currentTab, selectedTabId: `tab-${currentTab}` });
   },
 
   onShow() {
@@ -25,9 +31,8 @@ Page({
   },
 
   switchTab(e) {
-    this.setData({
-      currentTab: e.currentTarget.dataset.tab
-    });
+    const currentTab = e.currentTarget.dataset.tab;
+    this.setData({ currentTab, selectedTabId: `tab-${currentTab}` });
     this.filterOrders();
   },
 
@@ -140,5 +145,9 @@ Page({
     wx.redirectTo({
       url: '/pages/cart/cart'
     });
+  },
+
+  goToMine() {
+    wx.redirectTo({ url: '/pages/mine/mine' });
   }
 });

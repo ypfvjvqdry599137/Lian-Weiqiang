@@ -16,13 +16,13 @@ describe('Public page sharing', () => {
     expect(page.onShareAppMessage()).toEqual({
       title: '鲜配居，新鲜食材送到家',
       path: '/pages/index/index',
-      imageUrl: '/images/categories/cat-vegetable.jpg'
+      imageUrl: '/images/share/fresh-food.jpg'
     });
     expect(page.onShareTimeline()).toEqual({
       title: '鲜配居，新鲜食材送到家',
-      imageUrl: '/images/categories/cat-vegetable.jpg'
+      imageUrl: '/images/share/fresh-food.jpg'
     });
-    expect(fs.existsSync(path.join(projectRoot, 'images/categories/cat-vegetable.jpg'))).toBe(true);
+    expect(fs.existsSync(path.join(projectRoot, 'images/share/fresh-food.jpg'))).toBe(true);
     page.onShow();
     expect(wx.showShareMenu).toHaveBeenCalledWith({
       menus: ['shareAppMessage', 'shareTimeline']
@@ -56,7 +56,7 @@ describe('Public page sharing', () => {
     const page = loadPage('pages/product/product');
     expect(page.onShareAppMessage().path).toBe('/pages/index/index');
     page.setData({ productId: '42', product: { id: 42, image_url: 'http://example.com/image.jpg' } });
-    expect(page.onShareAppMessage().imageUrl).toBe('/images/categories/cat-vegetable.jpg');
+    expect(page.onShareAppMessage().imageUrl).toBe('/images/share/fresh-food.jpg');
   });
 
   test('shared category opens the selected product list', () => {
@@ -73,7 +73,7 @@ describe('Public page sharing', () => {
     expect(page.onShareAppMessage()).toEqual({
       title: '新鲜蔬菜 - 鲜配居',
       path: '/pages/category/category?categoryId=12',
-      imageUrl: '/images/categories/cat-vegetable.jpg'
+      imageUrl: '/images/share/fresh-food.jpg'
     });
     expect(page.onShareTimeline().query).toBe('categoryId=12');
     page.onShow();
@@ -83,7 +83,9 @@ describe('Public page sharing', () => {
   test('private pages hide forwarding controls', () => {
     const privatePages = [
       'pages/cart/cart',
+      'pages/mine/mine',
       'pages/address/address',
+      'pages/delivery-rules/delivery-rules',
       'pages/confirm-order/confirm-order',
       'pages/orders/orders',
       'pages/order-detail/order-detail'

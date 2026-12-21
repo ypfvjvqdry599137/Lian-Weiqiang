@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from admin_routes import admin_bp
 from auth import issue_token
 from client_routes import client_bp, mark_order_paid
-from delivery_schedule import delivery_promise, validate_schedule
+from delivery_schedule import delivery_preview, delivery_promise, validate_schedule
 from extensions import db
 from models import ClientIdentity, DeliverySchedule, DeliveryZone, OrderMaster, User
 
@@ -87,6 +87,9 @@ class DeliveryScheduleTest(unittest.TestCase):
                          '2026-11-18 08:00–10:00 配送')
         self.assertEqual(delivery_promise(schedule, self.zone, utc(23, 0)),
                          '2026-11-18 08:00–10:00 配送')
+        self.assertFalse(delivery_preview(schedule, self.zone, utc(9, 59))['is_scheduled_morning'])
+        self.assertTrue(delivery_preview(schedule, self.zone, utc(10, 0))['is_scheduled_morning'])
+        self.assertTrue(delivery_preview(schedule, self.zone, utc(23, 0))['is_scheduled_morning'])
 
         user = User(openid='schedule-test-user')
         db.session.add(user)
