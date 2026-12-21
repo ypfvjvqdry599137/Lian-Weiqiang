@@ -141,7 +141,8 @@ def serialize_fulfillment_issue(issue):
 
 
 def split_order_to_supplier_orders(order_sn):
-    from models import FulfillmentIssue, OrderMaster, SupplierOrder, SupplierOrderItem
+    from models import FulfillmentIssue, Ingredient, OrderMaster, SupplierOrder, SupplierOrderItem
+    from supply_specials import special_is_active, special_remaining, utc_now
 
     order = OrderMaster.query.filter_by(order_sn=order_sn).first()
     if not order:
@@ -153,6 +154,7 @@ def split_order_to_supplier_orders(order_sn):
     zone = order.zone
     station = get_zone_station(zone)
     supplier_buckets = {}
+    pricing_time = utc_now()
     issue_keys = set()
     issue_payloads = []
 
@@ -236,7 +238,8 @@ def split_order_to_supplier_orders(order_sn):
         supplier_order_count += 1
 
         for item in bucket['items'].values():
-            ingredient = item['ingredient']
+            ingredient = db.session.get(Ingredient, item['ingredient'].id,
+                                        with_for_update=True, populate_existing=True)
             required_quantity = item['quantity']
             required_units = get_stock_units(required_quantity)
             available_units = ingredient.stock or 0
@@ -247,17 +250,28 @@ def split_order_to_supplier_orders(order_sn):
                     f'原料 {ingredient.name} 库存不足，当前 {available_units}{ingredient.unit}，需要 {required_units}{ingredient.unit}，缺口 {shortage}{ingredient.unit}'
                 )
             ingredient.stock = (ingredient.stock or 0) - required_units
-            unit_price = ingredient.price
-            total_price = required_quantity * unit_price if unit_price is not None else Decimal('0')
-            db.session.add(SupplierOrderItem(
-                supplier_order_id=supplier_order.id,
-                ingredient_id=ingredient.id,
-                ingredient_name=ingredient.name,
-                quantity=required_quantity,
-                unit=ingredient.unit,
-                unit_price=unit_price,
-                total_price=total_price
-            ))
+            special_quantity = Decimal('0')
+            if special_is_active(ingredient, supplier.id, pricing_time):
+                remaining = special_remaining(ingredient)
+                special_quantity = required_quantity if remaining is None else min(required_quantity, remaining)
+                ingredient.special_used_quantity = (ingredient.special_used_quantity or 0) + special_quantity
+
+            for quantity, unit_price, is_special in (
+                (special_quantity, ingredient.special_price, True),
+                (required_quantity - special_quantity, ingredient.price, False),
+            ):
+                if quantity <= 0:
+                    continue
+                db.session.add(SupplierOrderItem(
+                    supplier_order_id=supplier_order.id,
+                    ingredient_id=ingredient.id,
+                    ingredient_name=ingredient.name,
+                    quantity=quantity,
+                    unit=ingredient.unit,
+                    unit_price=unit_price,
+                    is_special=is_special,
+                    total_price=quantity * unit_price if unit_price is not None else Decimal('0')
+                ))
 
     issue_records = []
     if issue_payloads:

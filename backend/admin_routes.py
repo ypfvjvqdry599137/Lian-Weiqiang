@@ -400,6 +400,7 @@ def get_pending_ingredient_price_request(ingredient_id):
 
 
 def serialize_admin_ingredient(ing):
+    from supply_specials import special_payload
     pending_request = get_pending_ingredient_price_request(ing.id)
     return {
         'id': ing.id,
@@ -412,6 +413,7 @@ def serialize_admin_ingredient(ing):
         'zone_id': ing.zone_id,
         'zone_name': ing.zone.zone_name if ing.zone else None,
         'price': str(ing.price) if ing.price is not None else None,
+        **special_payload(ing),
         'stock': ing.stock,
         'is_active': ing.is_active,
         'pending_price_request': serialize_ingredient_price_request(pending_request),
@@ -747,6 +749,63 @@ def delete_ingredient(ingredient_id):
     db.session.commit()
     return jsonify({"message": "Ingredient disabled successfully"}), 200
 
+
+@admin_bp.route('/ingredients/<int:ingredient_id>/special', methods=['PUT', 'DELETE'])
+def ingredient_supply_special(ingredient_id):
+    from datetime import datetime, timezone
+    from decimal import InvalidOperation
+    from models import Ingredient
+    from supply_specials import special_payload, utc_now
+
+    ingredient = Ingredient.query.filter_by(id=ingredient_id).with_for_update().first_or_404()
+    if request.method == 'DELETE':
+        ingredient.special_price = None
+        ingredient.special_supplier_id = None
+        ingredient.special_start_at = None
+        ingredient.special_end_at = None
+        ingredient.special_quantity_limit = None
+        ingredient.special_used_quantity = Decimal('0')
+        db.session.commit()
+        return jsonify({'message': '特价供货已取消'}), 200
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({'message': '请求内容无效'}), 400
+    try:
+        price = Decimal(str(data.get('price')))
+        limit = (Decimal(str(data['quantity_limit']))
+                 if data.get('quantity_limit') not in (None, '') else None)
+        def parse_time(value):
+            if value in (None, ''):
+                return None
+            parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+            if parsed.tzinfo is None:
+                raise ValueError('时间必须包含时区')
+            return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        start = parse_time(data.get('start_at')) or utc_now()
+        end = parse_time(data.get('end_at'))
+    except (InvalidOperation, ValueError, TypeError, AttributeError):
+        return jsonify({'message': '特价、数量或时间格式不正确'}), 400
+    if not ingredient.is_active or ingredient.price is None:
+        return jsonify({'message': '请先启用原料并设置常规供货价'}), 400
+    if not price.is_finite() or price <= 0 or price > Decimal('99999999.99') or price >= ingredient.price or price.as_tuple().exponent < -2:
+        return jsonify({'message': '特价须低于常规价，且最多两位小数'}), 400
+    if limit is not None and (not limit.is_finite() or limit <= 0 or limit > Decimal('99999999.99') or limit.as_tuple().exponent < -2):
+        return jsonify({'message': '限量须大于 0，且最多两位小数'}), 400
+    if end is None and limit is None:
+        return jsonify({'message': '请设置结束时间或特价供货数量'}), 400
+    if end is not None and (end <= start or end <= utc_now()):
+        return jsonify({'message': '结束时间必须晚于开始时间和当前时间'}), 400
+
+    ingredient.special_price = price
+    ingredient.special_supplier_id = ingredient.supplier_id
+    ingredient.special_start_at = start
+    ingredient.special_end_at = end
+    ingredient.special_quantity_limit = limit
+    ingredient.special_used_quantity = Decimal('0')
+    db.session.commit()
+    return jsonify({'message': '特价供货已保存', 'special': special_payload(ingredient)}), 200
+
 # ==================== 原料价格审核 ====================
 
 @admin_bp.route('/ingredient-price-requests', methods=['GET'])
@@ -991,7 +1050,8 @@ def get_all_supplier_orders():
                     'quantity': str(item.quantity),
                     'unit': item.unit,
                     'unit_price': str(unit_price) if unit_price is not None else None,
-                    'total_price': str(total_price)
+                    'total_price': str(total_price),
+                    'is_special': bool(item.is_special)
                 })
         
         output.append({

@@ -2001,12 +2001,14 @@ async function loadIngredients() {
                     <p>单位: ${ingredient.unit} | 分类: ${ingredient.category_name || '无'}</p>
                     <p>供应商: ${ingredient.supplier_name || '未知'} | 区域: ${formatZoneName(ingredient.zone_name)}</p>
                     <p>价格: ${ingredient.price ? '¥' + ingredient.price : '未设置'} | 库存: ${ingredient.stock}</p>
+                    ${ingredient.special_price !== null ? `<p style="color:#b35300;">特价供货：¥${escapeHtml(ingredient.special_price)} / ${escapeHtml(ingredient.unit)} · ${ingredient.special_active ? '生效中' : '未生效或已结束'}${ingredient.special_end_at ? ' · 截止 ' + escapeHtml(formatDate(ingredient.special_end_at)) : ''}${ingredient.special_remaining !== null ? ' · 剩余 ' + escapeHtml(ingredient.special_remaining) + escapeHtml(ingredient.unit) : ''}</p>` : ''}
                     ${ingredient.pending_price_request ? `<p style="color:#b26a00;">待审核新价: ${formatCurrency(ingredient.pending_price_request.requested_price)}（供应商申请）</p>` : ''}
                     <p>状态: ${ingredient.is_active ? '已启用' : '已禁用'}</p>
                 </div>
                 <div class="data-card-actions">
                     <input type="checkbox" class="ingredient-select" value="${ingredient.id}" onchange="syncIngredientsSelectAll()" title="选择">
                     <button class="btn btn-sm btn-success" onclick="showIngredientModal(${ingredient.id})">编辑</button>
+                    <button class="btn btn-sm btn-primary" onclick="showIngredientSpecialModal(${ingredient.id})">${ingredient.special_price !== null ? '修改特价' : '设置特价'}</button>
                     <button class="btn btn-sm btn-danger" onclick="deleteIngredient(${ingredient.id})">删除</button>
                 </div>
             `;
@@ -2014,6 +2016,74 @@ async function loadIngredients() {
         });
     } else {
         currentIngredients = [];
+    }
+}
+
+function setIngredientSpecialEndToday() {
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 0, 0);
+    document.getElementById('ingredient-special-end').value = toLocalDateTimeInput(tomorrow);
+}
+
+function showIngredientSpecialModal(ingredientId) {
+    const ingredient = currentIngredients.find(item => item.id === ingredientId);
+    if (!ingredient) return;
+    if (!ingredient.is_active || ingredient.price === null) {
+        alert('请先启用原料并设置常规供货价');
+        return;
+    }
+    document.getElementById('ingredient-special-form').reset();
+    document.getElementById('ingredient-special-id').value = String(ingredient.id);
+    document.getElementById('ingredient-special-title').textContent = `设置${ingredient.name}特价供货`;
+    document.getElementById('ingredient-special-base').textContent =
+        `供应商：${ingredient.supplier_name}；常规供货价：¥${ingredient.price}/${ingredient.unit}。重新保存会重新计算特价限额。`;
+    document.getElementById('ingredient-special-price').value = ingredient.special_price || '';
+    document.getElementById('ingredient-special-start').value = ingredient.special_start_at
+        ? toLocalDateTimeInput(ingredient.special_start_at) : toLocalDateTimeInput(new Date());
+    document.getElementById('ingredient-special-end').value = ingredient.special_end_at
+        ? toLocalDateTimeInput(ingredient.special_end_at) : '';
+    document.getElementById('ingredient-special-limit').value = ingredient.special_quantity_limit || '';
+    document.getElementById('ingredient-special-remove').style.display =
+        ingredient.special_price !== null ? '' : 'none';
+    showModal('ingredient-special-modal');
+}
+
+document.getElementById('ingredient-special-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const id = document.getElementById('ingredient-special-id').value;
+    const price = document.getElementById('ingredient-special-price').value;
+    const start = document.getElementById('ingredient-special-start').value;
+    const end = document.getElementById('ingredient-special-end').value;
+    const limit = document.getElementById('ingredient-special-limit').value;
+    if (!end && !limit) {
+        alert('请至少填写结束时间或特价供货数量');
+        return;
+    }
+    const button = document.getElementById('ingredient-special-save');
+    button.disabled = true;
+    try {
+        const result = await fetchData(`/admin/ingredients/${id}/special`, 'PUT', {
+            price,
+            start_at: new Date(start).toISOString(),
+            end_at: end ? new Date(end).toISOString() : null,
+            quantity_limit: limit || null
+        }, true);
+        if (result) {
+            closeModal('ingredient-special-modal');
+            await loadIngredients();
+        }
+    } finally {
+        button.disabled = false;
+    }
+});
+
+async function removeIngredientSpecial() {
+    const id = document.getElementById('ingredient-special-id').value;
+    if (!confirm('确定取消该原料的特价供货吗？已生成备货单的价格不会改变。')) return;
+    const result = await fetchData(`/admin/ingredients/${id}/special`, 'DELETE', null, true);
+    if (result) {
+        closeModal('ingredient-special-modal');
+        await loadIngredients();
     }
 }
 
@@ -2527,7 +2597,7 @@ async function loadSupplierOrders() {
             card.classList.add('data-card', `status-${order.status}`);
             if (order.fulfillment_notice) card.classList.add('status-after-sale');
             const itemsHtml = order.items ? order.items.map(item => `
-                <p>${escapeHtml(item.ingredient_name)} x ${escapeHtml(item.quantity)} ${escapeHtml(item.unit)} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
+                <p>${item.is_special ? '【特价】' : ''}${escapeHtml(item.ingredient_name)} x ${escapeHtml(item.quantity)} ${escapeHtml(item.unit)} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
             `).join('') : '';
             card.innerHTML = `
                 <div class="data-card-content">

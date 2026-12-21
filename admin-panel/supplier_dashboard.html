@@ -325,7 +325,7 @@
                     card.classList.add('data-card', `status-${order.status}`);
                     if (order.fulfillment_notice) card.classList.add('status-after-sale');
                     const itemsHtml = order.items ? order.items.map(item => `
-                        <p>${item.ingredient_name} x ${item.quantity} ${item.unit} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
+                        <p>${item.is_special ? '【特价】' : ''}${item.ingredient_name} x ${item.quantity} ${item.unit} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
                     `).join('') : '';
                     card.innerHTML = `
                         <div class="data-card-content">
@@ -485,7 +485,7 @@
                 card.classList.add('data-card', `status-${order.status}`);
                 if (order.fulfillment_notice) card.classList.add('status-after-sale');
                 const itemsHtml = order.items ? order.items.map(item => `
-                    <p>${item.ingredient_name} x ${item.quantity} ${item.unit} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
+                    <p>${item.is_special ? '【特价】' : ''}${item.ingredient_name} x ${item.quantity} ${item.unit} | 单价 ${formatCurrency(item.unit_price)} | 小计 ${formatCurrency(item.total_price)}</p>
                 `).join('') : '';
                 const actionHtml = renderSupplierOrderActions(order);
 
@@ -538,6 +538,7 @@
                             <h4>${ingredient.name}</h4>
                             <p>单位: ${ingredient.unit} | 分类: ${ingredient.category_name || '无'} | 区域: ${formatZoneName(ingredient.zone_name)}</p>
                             <p>价格: ${ingredient.price ? '¥' + ingredient.price : '未设置'} | 库存: ${ingredient.stock}</p>
+                            ${ingredient.special_price !== null ? `<p style="color:#b35300;">特价供货：¥${ingredient.special_price}/${ingredient.unit} · ${ingredient.special_active ? '生效中' : '未生效或已结束'}${ingredient.special_end_at ? ' · 截止 ' + new Date(ingredient.special_end_at).toLocaleString() : ''}${ingredient.special_remaining !== null ? ' · 剩余 ' + ingredient.special_remaining + ingredient.unit : ''}</p>` : ''}
                             ${ingredient.pending_price_request ? `<p style="color:#b26a00;">待审核新价: ${formatCurrency(ingredient.pending_price_request.requested_price)}</p>` : ''}
                             <p>状态: ${ingredient.is_active ? '已启用' : '已禁用'}</p>
                         </div>

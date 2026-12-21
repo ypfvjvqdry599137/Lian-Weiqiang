@@ -1,0 +1,28 @@
+-- Ingredient supply specials. Times are UTC; the limit uses the ingredient's unit.
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_price') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_price DECIMAL(10,2) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'supplier_order_item' AND COLUMN_NAME = 'is_special') = 0,
+    'ALTER TABLE supplier_order_item ADD COLUMN is_special TINYINT(1) NOT NULL DEFAULT 0', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_supplier_id') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_supplier_id INT NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_start_at') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_start_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_end_at') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_end_at DATETIME NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_quantity_limit') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_quantity_limit DECIMAL(10,2) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ingredient' AND COLUMN_NAME = 'special_used_quantity') = 0,
+    'ALTER TABLE ingredient ADD COLUMN special_used_quantity DECIMAL(10,2) NOT NULL DEFAULT 0.00', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

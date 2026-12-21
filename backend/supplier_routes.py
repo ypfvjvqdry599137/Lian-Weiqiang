@@ -200,7 +200,8 @@ def get_supplier_orders():
                     'quantity': str(item.quantity),
                     'unit': item.unit,
                     'unit_price': str(unit_price) if unit_price is not None else None,
-                    'total_price': str(total_price)
+                    'total_price': str(total_price),
+                    'is_special': bool(item.is_special)
                 })
         
         output.append({
@@ -411,7 +412,8 @@ def get_supplier_settlement():
                 'quantity': str(item.quantity),
                 'unit': item.unit,
                 'unit_price': str(unit_price) if unit_price is not None else None,
-                'total_price': str(item_total)
+                'total_price': str(item_total),
+                'is_special': bool(item.is_special)
             })
 
         status_text = block_reason or get_supplier_order_status_text(order.status)
@@ -487,6 +489,8 @@ def serialize_pending_price_request(request_item):
 
 
 def serialize_supplier_ingredient(ing):
+    from supply_specials import special_payload
+
     pending_request = get_pending_price_request(ing.id, ing.supplier_id)
     return {
         'id': ing.id,
@@ -502,7 +506,8 @@ def serialize_supplier_ingredient(ing):
         'stock': ing.stock,
         'is_active': ing.is_active,
         'pending_price_request': serialize_pending_price_request(pending_request),
-        'created_at': ing.created_at.strftime('%Y-%m-%d %H:%M:%S') if ing.created_at else None
+        'created_at': ing.created_at.strftime('%Y-%m-%d %H:%M:%S') if ing.created_at else None,
+        **special_payload(ing)
     }
 
 

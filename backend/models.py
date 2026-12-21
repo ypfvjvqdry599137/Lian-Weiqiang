@@ -63,6 +63,12 @@ class Ingredient(db.Model):
     supplier_id = db.Column(db.Integer, db.ForeignKey('supplier.id'), nullable=False, comment='供应商ID')
     zone_id = db.Column(db.Integer, db.ForeignKey('delivery_zone.id'), nullable=True, comment='配送区域ID，空表示通用')
     price = db.Column(db.Numeric(10, 2), nullable=True, comment='原料价格（可选，用于内部核算）')
+    special_price = db.Column(db.Numeric(10, 2), nullable=True, comment='限时供货价')
+    special_supplier_id = db.Column(db.Integer, nullable=True, comment='设置特价时的供应商ID')
+    special_start_at = db.Column(db.DateTime, nullable=True, comment='特价开始时间 UTC')
+    special_end_at = db.Column(db.DateTime, nullable=True, comment='特价结束时间 UTC，不含')
+    special_quantity_limit = db.Column(db.Numeric(10, 2), nullable=True, comment='特价供货数量上限')
+    special_used_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0, server_default='0.00', comment='已使用特价数量')
     stock = db.Column(db.Integer, default=0, comment='库存数量')
     is_active = db.Column(db.Boolean, default=True, comment='是否启用')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, comment='创建时间')
@@ -172,6 +178,7 @@ class SupplierOrderItem(db.Model):
     quantity = db.Column(db.Numeric(10, 2), nullable=False, comment='需要数量')
     unit = db.Column(db.String(20), nullable=False, default='斤', comment='单位')
     unit_price = db.Column(db.Numeric(10, 2), nullable=True, comment='原料单价快照')
+    is_special = db.Column(db.Boolean, nullable=False, default=False, server_default='0', comment='是否特价供货快照')
     total_price = db.Column(db.Numeric(10, 2), nullable=True, comment='原料小计快照')
 
     # 关联

@@ -2,6 +2,7 @@ import os
 import sys
 import unittest
 from decimal import Decimal
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask
 import werkzeug
@@ -258,6 +259,79 @@ class SupplierRoutingTestCase(unittest.TestCase):
             vegetables_id: ['青菜'],
             meat_id: ['猪肉'],
         })
+
+    def test_supply_special_limit_splits_order_and_keeps_price_snapshot(self):
+        supplier_id = self.create_supplier('蔬菜供应商', 'special-supplier', self.vegetables.id)
+        user = User(openid='special-test-user')
+        product = Product(name='青菜套餐', price=Decimal('20.00'), unit='份')
+        ingredient = Ingredient(
+            name='青菜', unit='斤', category_id=self.vegetables.id,
+            supplier_id=supplier_id, price=Decimal('10.00'), stock=20,
+        )
+        db.session.add_all((user, product, ingredient))
+        db.session.flush()
+        db.session.add(ProductIngredient(
+            product_id=product.id, ingredient_id=ingredient.id, quantity_needed=Decimal('1.00'),
+        ))
+        db.session.commit()
+
+        special_url = f'/admin/ingredients/{ingredient.id}/special'
+        self.assertEqual(self.client.put(special_url, json={
+            'price': '6.00', 'quantity_limit': '2.00',
+        }).status_code, 401)
+        response = self.client.put(special_url, headers=self.headers, json={
+            'price': '6.00', 'quantity_limit': '2.00',
+        })
+        self.assertEqual(response.status_code, 200, response.get_json())
+        self.assertTrue(response.get_json()['special']['special_active'])
+
+        def create_order(sn, quantity):
+            order = OrderMaster(order_sn=sn, user_id=user.id, zone_id=self.zone.id)
+            db.session.add(order)
+            db.session.add(OrderItem(
+                order_sn=sn, product_id=product.id, product_name=product.name,
+                price=product.price, quantity=quantity, unit=product.unit,
+            ))
+            db.session.commit()
+            self.assertEqual(split_order_to_supplier_orders(sn)['supplier_order_count'], 1)
+            db.session.commit()
+            return SupplierOrder.query.filter_by(order_sn=sn).one()
+
+        first = create_order('SPECIAL_ORDER_1', 3)
+        self.assertEqual(
+            [(line.quantity, line.unit_price, line.total_price, line.is_special) for line in first.items],
+            [(Decimal('2.00'), Decimal('6.00'), Decimal('12.00'), True),
+             (Decimal('1.00'), Decimal('10.00'), Decimal('10.00'), False)],
+        )
+        self.assertEqual(ingredient.special_used_quantity, Decimal('2.00'))
+        self.assertEqual(create_order('SPECIAL_ORDER_2', 1).items[0].unit_price, Decimal('10.00'))
+
+        self.assertEqual(self.client.delete(special_url, headers=self.headers).status_code, 200)
+        self.assertEqual(first.items[0].unit_price, Decimal('6.00'))
+        self.assertTrue(first.items[0].is_special)
+
+    def test_supply_special_validation_and_expiry(self):
+        supplier_id = self.create_supplier('蔬菜供应商', 'expiring-supplier', self.vegetables.id)
+        ingredient = Ingredient(name='白菜', unit='斤', category_id=self.vegetables.id,
+                                supplier_id=supplier_id, price=Decimal('10.00'), stock=10)
+        db.session.add(ingredient)
+        db.session.commit()
+        url = f'/admin/ingredients/{ingredient.id}/special'
+        for payload in (
+            {'price': '10.00', 'quantity_limit': '2'},
+            {'price': '9.00'},
+            {'price': '9.00', 'quantity_limit': '0'},
+            {'price': '9.00', 'end_at': (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()},
+        ):
+            self.assertEqual(self.client.put(url, headers=self.headers, json=payload).status_code, 400)
+        end = datetime.now(timezone.utc) + timedelta(hours=1)
+        self.assertEqual(self.client.put(url, headers=self.headers, json={
+            'price': '8.00', 'end_at': end.isoformat(),
+        }).status_code, 200)
+        from supply_specials import special_is_active
+        self.assertTrue(special_is_active(ingredient, supplier_id))
+        self.assertFalse(special_is_active(ingredient, supplier_id, end.replace(tzinfo=None)))
+        self.assertFalse(special_is_active(ingredient, supplier_id + 1))
 
 
 if __name__ == '__main__':
