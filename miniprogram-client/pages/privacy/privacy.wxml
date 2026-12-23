@@ -15,6 +15,7 @@
       <view class="privacy-heading">二、我们如何使用信息</view>
       <view class="privacy-paragraph">收货地址和选定的位置用于判断配送范围、计算运费、安排备货与送货。与订单关联的收货人、电话和地址会在商家主后台、负责配送的站点及该订单的供应商备货单详情中显示，以便完成订单。</view>
       <view class="privacy-paragraph">订单商品与状态用于备货、配送及售后处理；供应商只能查看分配给自己的备货单。</view>
+      <view class="privacy-paragraph">商家启用飞鹅云打印机后，我们会将已付款订单的小票内容（订单号、商品、金额、收货人、联系电话、收货地址及订单备注）发送给飞鹅云打印服务，用于在商家设备上打印配送小票。</view>
     </view>
 
     <view class="privacy-section">
