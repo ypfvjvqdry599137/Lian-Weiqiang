@@ -92,6 +92,7 @@ jobs:
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_pushplus_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_delivery_schedule_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_ingredient_special_schema.sql
+              mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_feie_print_schema.sql
             else
               echo "Missing MySQL connection settings; refusing to restart without the required schema migration" >&2
               exit 1
@@ -147,4 +148,31 @@ jobs:
               sudo systemctl is-active fresh-produce-pushplus.service
             else
               echo 'PushPlus worker installed; configure token and activation time to enable.'
+            fi
+
+            sudo tee /etc/systemd/system/fresh-produce-feie.service >/dev/null <<EOF
+            [Unit]
+            Description=Fresh Produce Feie paid-order receipts
+            After=network-online.target mysql.service
+            Wants=network-online.target
+
+            [Service]
+            Type=simple
+            User=$(id -un)
+            WorkingDirectory=$PROJECT_DIR/backend
+            ExecStart=$PROJECT_DIR/backend/venv/bin/python $PROJECT_DIR/backend/feie_print_worker.py
+            Restart=on-failure
+            RestartSec=10
+
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            sudo systemctl daemon-reload
+            sudo systemctl enable fresh-produce-feie.service
+            if [ -n "${FEIE_USER:-}" ] && [ -n "${FEIE_UKEY:-}" ] && [ -n "${FEIE_PRINTER_SN:-}" ] && [ -n "${FEIE_ACTIVATED_AT:-}" ]; then
+              sudo systemctl restart fresh-produce-feie.service
+              sudo systemctl is-active fresh-produce-feie.service
+            else
+              sudo systemctl stop fresh-produce-feie.service || true
+              echo 'Feie worker installed; configure developer user, UKEY, printer SN and activation time to enable.'
             fi

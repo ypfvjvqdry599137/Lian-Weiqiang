@@ -45,4 +45,8 @@ class Config:
     TENCENT_MAP_SERVER_KEY = os.environ.get('TENCENT_MAP_SERVER_KEY') or TENCENT_MAP_KEY
     PUSHPLUS_TOKEN = os.environ.get('PUSHPLUS_TOKEN', '').strip()
     PUSHPLUS_ACTIVATED_AT = os.environ.get('PUSHPLUS_ACTIVATED_AT', '').strip()
+    FEIE_USER = os.environ.get('FEIE_USER', '').strip()
+    FEIE_UKEY = os.environ.get('FEIE_UKEY', '').strip()
+    FEIE_PRINTER_SN = os.environ.get('FEIE_PRINTER_SN', '').strip()
+    FEIE_ACTIVATED_AT = os.environ.get('FEIE_ACTIVATED_AT', '').strip()
     MAX_CONTENT_LENGTH = int(os.environ.get('MAX_UPLOAD_MB', '8')) * 1024 * 1024

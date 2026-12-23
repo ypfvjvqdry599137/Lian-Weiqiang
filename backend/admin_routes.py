@@ -1484,6 +1484,7 @@ def get_all_orders():
         selectinload(OrderMaster.items),
         selectinload(OrderMaster.manual_refunds),
         selectinload(OrderMaster.fulfillment_issues),
+        selectinload(OrderMaster.print_job),
     ).order_by(OrderMaster.created_at.desc()).all()
     output = []
     for order in orders:
@@ -1521,6 +1522,9 @@ def get_all_orders():
             'display_status': display_status,
             'fulfillment_notice': (manual_refund_status_text(order) or '退款处理中，已停止配货') if refund_stopped else None,
             'refund_summary': serialize_manual_refund(refund) if refund else None,
+            'print_status': order.print_job.status if order.print_job else None,
+            'print_error': order.print_job.last_error if order.print_job else None,
+            'print_receipt_id': order.print_job.feie_order_id if order.print_job else None,
             'can_request_refund': order.order_status in (20, 30, 40, 50) and bool(order.transaction_id)
                                   and not order.refund_status and not has_refund_hold(order),
             'can_retry_wechat_refund': refund is not None and refund.status == 'APPLYING'
@@ -1541,6 +1545,27 @@ def get_all_orders():
             'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S')
         })
     return jsonify({"orders": output}), 200
+
+
+@admin_bp.route('/orders/<order_sn>/print/retry', methods=['POST'])
+def retry_order_print(order_sn):
+    from models import OrderPrintJob
+    from feie_print_worker import printable
+
+    job = (OrderPrintJob.query.filter_by(order_sn=order_sn)
+           .with_for_update().first_or_404())
+    if job.status not in ('failed', 'uncertain'):
+        return jsonify({'message': '当前打印状态不能重试'}), 409
+    if not printable(job.order):
+        return jsonify({'message': '订单已停止履约，不能重发小票'}), 409
+    if job.status == 'uncertain' and (request.get_json(silent=True) or {}).get('confirm_not_printed') is not True:
+        return jsonify({'message': '请先核对机器和飞鹅打印记录，确认小票未打印'}), 409
+    job.status = 'queued'
+    job.last_error = None
+    job.feie_order_id = None
+    job.next_check_at = None
+    db.session.commit()
+    return jsonify({'message': '已加入打印队列'}), 200
 
 
 @admin_bp.route('/orders/<order_sn>/manual-refunds', methods=['GET'])

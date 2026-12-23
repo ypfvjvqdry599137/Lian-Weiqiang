@@ -1582,6 +1582,10 @@ async function loadOrders() {
             const orderSnArg = escapeHtml(JSON.stringify(order.order_sn));
             const amountArg = escapeHtml(JSON.stringify(String(order.final_amount)));
             const refund = order.refund_summary;
+            const printLabels = {
+                queued: '待发送', sending: '发送中', accepted: '已提交飞鹅，等待打印确认',
+                printed: '已打印', failed: '发送失败', uncertain: '发送结果待核对', skipped: '已跳过'
+            };
             const refundLabels = {
                 REQUESTED: '待人工退款，已停止配送',
                 APPLYING: '退款申请待确认，已停止配送',
@@ -1602,6 +1606,7 @@ async function loadOrders() {
                     <p>收货地址: ${escapeHtml(order.receiver_address)}</p>
                     ${order.delivery_promise ? `<p>配送安排: ${escapeHtml(order.delivery_promise)}</p>` : ''}
                     ${refund ? `<p>退款：${refundLabels[refund.status] || '状态未知'}${refund.out_refund_no ? `，商户退款单号：${escapeHtml(refund.out_refund_no)}` : ''}${refund.refund_channel ? `，微信返回渠道：${{ ORIGINAL: '原路', BALANCE: '余额', OTHER_BALANCE: '其他余额账户', OTHER_BANKCARD: '其他银行卡' }[refund.refund_channel] || '待核对'}` : ''}</p>` : ''}
+                    ${order.print_status ? `<p>小票：${printLabels[order.print_status] || escapeHtml(order.print_status)}${order.print_error ? `（${escapeHtml(order.print_error)}）` : ''}</p>` : ''}
                     <div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee;">
                         ${itemsHtml}
                     </div>
@@ -1609,6 +1614,7 @@ async function loadOrders() {
                 </div>
                 <div class="data-card-actions">
                     ${renderOrderStatusSelect(order)}
+                    ${['failed', 'uncertain'].includes(order.print_status) ? `<button class="btn btn-sm" onclick="retryOrderPrint(${orderSnArg}, ${order.print_status === 'uncertain'})">${order.print_status === 'uncertain' ? '核对后重发小票' : '重试打印'}</button>` : ''}
                     ${order.can_request_refund ? `<button class="btn btn-sm btn-danger" onclick="openWechatRefundModal(${orderSnArg}, ${amountArg}, false)">向微信申请整单退款</button>` : ''}
                     ${order.can_retry_wechat_refund ? `<button class="btn btn-sm btn-danger" onclick="openWechatRefundModal(${orderSnArg}, ${amountArg}, true)">沿用原退款单号重试</button>` : ''}
                     ${order.can_request_refund ? `<button class="btn btn-sm" onclick="requestManualRefund(${orderSnArg})">创建人工退款待办</button>` : ''}
@@ -1618,6 +1624,16 @@ async function loadOrders() {
             `;
             ordersList.appendChild(card);
         });
+    }
+}
+
+async function retryOrderPrint(orderSn, uncertain) {
+    if (uncertain && !confirm(`请先检查打印机和飞鹅平台的打印记录。确认订单 ${orderSn} 没有出纸后，才重新发送；否则会重复打印。`)) return;
+    const result = await fetchData(`/admin/orders/${encodeURIComponent(orderSn)}/print/retry`, 'POST',
+        { confirm_not_printed: Boolean(uncertain) }, true);
+    if (result) {
+        alert(result.message || '已加入打印队列');
+        await loadOrders();
     }
 }
 

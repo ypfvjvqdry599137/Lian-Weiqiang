@@ -474,6 +474,23 @@ class OrderMaster(db.Model):
         return f'<OrderMaster {self.order_sn}>'
 
 
+class OrderPrintJob(db.Model):
+    __tablename__ = 'order_print_job'
+
+    order_sn = db.Column(db.String(32), db.ForeignKey('order_master.order_sn'), primary_key=True)
+    printer_sn = db.Column(db.String(32), nullable=False)
+    status = db.Column(db.String(16), nullable=False, default='queued')
+    feie_order_id = db.Column(db.String(100), nullable=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_error = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    sent_at = db.Column(db.DateTime, nullable=True)
+    printed_at = db.Column(db.DateTime, nullable=True)
+    next_check_at = db.Column(db.DateTime, nullable=True)
+
+    order = db.relationship('OrderMaster', backref=db.backref('print_job', uselist=False))
+
+
 class ManualRefund(db.Model):
     __tablename__ = 'manual_refund'
 
