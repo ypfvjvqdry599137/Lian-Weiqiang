@@ -98,6 +98,7 @@ class FeiePrinterTests(unittest.TestCase):
                 patch('feie_printer.urlopen', return_value=Response()) as post:
             self.assertEqual(call_feie('demo-user', 'private-key', 'printMsg', sn='123', content='test'), 'receipt-1')
             request = post.call_args.args[0]
+            self.assertEqual(request.full_url, 'https://api.feieyun.cn/Api/Open/printMsg')
             fields = parse_qs(request.data.decode())
             self.assertEqual(fields['apiname'], ['Open_printMsg'])
             self.assertEqual(fields['sn'], ['123'])

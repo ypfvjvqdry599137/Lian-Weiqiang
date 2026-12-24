@@ -25,4 +25,6 @@ FEIE_ACTIVATED_AT=2026-12-23T23:30:00+08:00
 
 上线验收：配置后用一笔真实付款测试订单，确认主后台显示“已打印”且设备出纸；再模拟一次支付回调或重复查询，确认同一订单仅有一张小票。测试订单的支付和退款仍按正常流程处理。
 
-官方接口文档：https://developer.de.feieyun.com/apidoc-cn.html
+设备绑定在飞鹅中国站，接口使用 `https://api.feieyun.cn/Api/Open/`。如设备状态查询返回 `1002`，核对设备绑定站点、开发者账号和设备编号；欧洲站 `api.de.feieyun.com` 不适用于中国站设备。
+
+官方接口地址说明：https://help1.feieyun.com/docs/96C8PyrC

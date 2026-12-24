@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
-API_ROOT = 'https://api.de.feieyun.com/Api/Open/'
+API_ROOT = 'https://api.feieyun.cn/Api/Open/'
 SHANGHAI = timezone(timedelta(hours=8))
 
 
