@@ -1719,6 +1719,8 @@ function openWechatRefundModal(orderSn, amount, retry) {
     document.getElementById('wechat-refund-form').reset();
     document.getElementById('wechat-refund-reason-group').style.display = retry ? 'none' : '';
     document.getElementById('wechat-refund-reason').required = !retry;
+    document.getElementById('wechat-refund-submit').textContent = retry
+        ? '沿用原退款单号重试' : `确认退还 ${formatCurrency(amount)}`;
     document.getElementById('wechat-refund-modal').classList.add('show');
 }
 
@@ -1732,17 +1734,10 @@ async function submitWechatRefund(event) {
     event.preventDefault();
     if (!pendingWechatRefund) return;
     const { orderSn, amount, retry } = pendingWechatRefund;
-    const enteredOrder = document.getElementById('wechat-refund-confirm-order').value.trim();
-    if (enteredOrder !== orderSn) {
-        alert('订单号不一致，未发起退款');
-        return;
-    }
     const button = document.getElementById('wechat-refund-submit');
     button.disabled = true;
     const payload = {
-        confirm_order_sn: enteredOrder,
         confirm_amount_fen: Math.round(Number(amount) * 100),
-        admin_password: document.getElementById('wechat-refund-password').value,
     };
     if (!retry) payload.reason = document.getElementById('wechat-refund-reason').value.trim();
     try {
@@ -1753,7 +1748,6 @@ async function submitWechatRefund(event) {
         }
         await loadOrders();
     } finally {
-        document.getElementById('wechat-refund-password').value = '';
         button.disabled = false;
     }
 }

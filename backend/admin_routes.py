@@ -1687,13 +1687,14 @@ def request_wechat_refund(order_sn):
     )
 
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({'message': '请求内容无效'}), 400
     reason = data.get('reason')
-    password = data.get('admin_password')
     confirmed_fen = data.get('confirm_amount_fen')
-    if not isinstance(password, str) or not password.strip() or not check_password_hash(current_app.config['ADMIN_PASSWORD_HASH'], password):
-        return jsonify({'message': '管理员密码校验失败，未发起退款'}), 403
-    if data.get('confirm_order_sn') != order_sn or type(confirmed_fen) is not int:
-        return jsonify({'message': '请重新确认订单号和实付金额'}), 400
+    # Older admin pages may still send an order number; reject a mismatch without
+    # requiring staff to retype it in the current confirmation dialog.
+    if data.get('confirm_order_sn') not in (None, order_sn) or type(confirmed_fen) is not int:
+        return jsonify({'message': '订单号或实付金额不一致，请刷新订单后重试'}), 400
 
     order = OrderMaster.query.filter_by(order_sn=order_sn).first_or_404()
     amount_fen = int(Decimal(str(order.final_amount)) * 100)

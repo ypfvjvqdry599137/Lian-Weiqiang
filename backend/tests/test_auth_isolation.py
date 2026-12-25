@@ -372,14 +372,6 @@ class AuthIsolationTestCase(unittest.TestCase):
                 self.app.config['ADMIN_PASSWORD_HASH'] = password_hash
                 self.assertEqual(self.client.post('/admin/auth/login', json={'password': password}).status_code, 401)
 
-                token = issue_token('admin', 1, password_hash)
-                response = self.client.post(
-                    f'/admin/orders/{self.order.order_sn}/wechat-refunds',
-                    headers={'Authorization': f'Bearer {token}'},
-                    json={'admin_password': password, 'confirm_order_sn': self.order.order_sn, 'confirm_amount_fen': 1600},
-                )
-                self.assertEqual(response.status_code, 403)
-
     def test_admin_cannot_fake_payment_or_delete_paid_order(self):
         token = self.client.post('/admin/auth/login', json={'password': 'admin-test-password'}).get_json()['token']
         headers = {'Authorization': f'Bearer {token}'}
@@ -445,8 +437,7 @@ class AuthIsolationTestCase(unittest.TestCase):
 
     def _wechat_refund_data(self):
         return {
-            'reason': '用户申请退款', 'confirm_order_sn': self.order.order_sn,
-            'confirm_amount_fen': 1600, 'admin_password': 'admin-test-password',
+            'reason': '用户申请退款', 'confirm_amount_fen': 1600,
         }
 
     def _paid_trade_payload(self):
@@ -459,15 +450,15 @@ class AuthIsolationTestCase(unittest.TestCase):
             'payer': {'openid': self.order.user.openid},
         }
 
-    def test_wechat_refund_requires_reauth_and_exact_order_amount(self):
+    def test_wechat_refund_requires_admin_token_and_exact_order_amount(self):
         headers = self._paid_admin_headers()
         path = f'/admin/orders/{self.order.order_sn}/wechat-refunds'
         self.assertEqual(self.client.post(path, json=self._wechat_refund_data()).status_code, 401)
         with patch('wechat_pay_support.query_jsapi_order_by_out_trade_no') as query:
             for key, value, expected in (
-                ('admin_password', 'wrong', 403),
                 ('confirm_order_sn', 'OTHER', 400),
                 ('confirm_amount_fen', 1500, 409),
+                ('confirm_amount_fen', None, 400),
                 ('reason', '退款' * 50, 400),
             ):
                 data = self._wechat_refund_data()

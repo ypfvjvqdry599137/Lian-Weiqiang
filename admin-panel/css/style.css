@@ -679,6 +679,15 @@ h2 {
     line-height: 1;
 }
 
+.refund-order-summary {
+    padding: 12px;
+    background: #f5f7fa;
+    border-radius: 8px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .refund-warning {
     padding: 12px;
     border-left: 4px solid #c45429;
