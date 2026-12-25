@@ -94,6 +94,19 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertEqual(len(self.client.get('/client/orders', headers=self.a).get_json()['orders']), 1)
         self.assertEqual(self.client.get('/client/orders', headers=self.b).get_json()['orders'], [])
 
+    def test_order_time_is_beijing_time_in_admin_and_client_views(self):
+        self.order.created_at = datetime(2026, 12, 24, 17, 59, 56)
+        db.session.commit()
+        admin_token = issue_token('admin', 1, self.app.config['ADMIN_PASSWORD_HASH'])
+        admin_headers = {'Authorization': f'Bearer {admin_token}'}
+
+        admin_order = self.client.get('/admin/orders', headers=admin_headers).get_json()['orders'][0]
+        client_order = self.client.get('/client/orders', headers=self.a).get_json()['orders'][0]
+        client_detail = self.client.get('/client/orders/ORDER_A', headers=self.a).get_json()
+
+        for view in (admin_order, client_order, client_detail):
+            self.assertEqual(view['created_at'], '2026-12-25 01:59:56')
+
     def test_bulk_product_delete_is_atomic_and_preserves_order_history(self):
         first = Product.query.first()
         first.image_url = 'https://example.com/first.jpg'

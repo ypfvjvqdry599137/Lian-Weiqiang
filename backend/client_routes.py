@@ -6,6 +6,7 @@ import string
 from datetime import datetime, timezone
 import math
 from extensions import db
+from business_time import format_business_time
 from product_features import normalize_text, normalize_processing_options, product_feature_payload
 from product_images import thumbnail_url
 from promotions import effective_product_price, flash_payload
@@ -787,7 +788,7 @@ def get_orders():
             'fulfillment_issue_count': len(issues),
             'has_fulfillment_issue': any(issue.status == 10 for issue in issues),
             'items': items,
-            'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S')
+            'created_at': format_business_time(order.created_at)
         })
 
     return jsonify({'orders': result})
@@ -843,7 +844,7 @@ def get_order_detail(order_sn):
         'has_fulfillment_issue': any(item['status'] == 10 for item in issues),
         'fulfillment_issues': issues,
         'items': items,
-        'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S')
+        'created_at': format_business_time(order.created_at)
     })
 def build_wechat_order_description(order):
     names = [item.product_name for item in order.items if item.product_name]

@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from uuid import uuid4
 from extensions import db
+from business_time import format_business_time
 from product_features import normalize_text, product_feature_payload, serialize_processing_options
 from promotions import apply_flash_payload, flash_payload
 from delivery_pricing import delivery_rule_payload, delivery_rule_values
@@ -1071,7 +1072,7 @@ def get_all_supplier_orders():
             'notes': so.notes,
             'items': items_output,
             'total_cost': str(get_supplier_order_total(so)),
-            'created_at': so.created_at.strftime('%Y-%m-%d %H:%M:%S'),
+            'created_at': format_business_time(so.created_at),
             'updated_at': so.updated_at.strftime('%Y-%m-%d %H:%M:%S')
         })
 
@@ -1542,7 +1543,7 @@ def get_all_orders():
             'receiver_address': order.receiver_address,
             'delivery_promise': order.delivery_promise,
             'items': items_output,
-            'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S')
+            'created_at': format_business_time(order.created_at)
         })
     return jsonify({"orders": output}), 200
 

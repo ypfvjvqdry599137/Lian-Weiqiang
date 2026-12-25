@@ -3,6 +3,7 @@ from werkzeug.security import check_password_hash
 
 from auth import STAFF_TOKEN_AGE, issue_token, read_token, token_binding
 from extensions import db
+from business_time import format_business_time
 from status_utils import display_order_status, get_order_status_text, manual_refund_status_text
 
 
@@ -111,7 +112,7 @@ def orders():
         'receiver_address': order.receiver_address,
         'delivery_promise': order.delivery_promise,
         'remark': order.remark,
-        'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S') if order.created_at else None,
+        'created_at': format_business_time(order.created_at),
         'items': [{'product_name': item.product_name, 'quantity': item.quantity, 'unit': item.unit}
                   for item in order.items],
     } for order in rows[:100]]}), 200

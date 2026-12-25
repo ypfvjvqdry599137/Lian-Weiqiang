@@ -5,6 +5,7 @@ from auth import STAFF_TOKEN_AGE, issue_token, read_token, token_binding
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone, timedelta
 from extensions import db
+from business_time import format_business_time
 from status_utils import (
     display_order_status,
     get_order_status_text,
@@ -220,8 +221,8 @@ def get_supplier_orders():
             'notes': so.notes,
             'items': items_output,
             'total_cost': str(get_supplier_order_total(so)),
-            'created_at': so.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-            'updated_at': so.updated_at.strftime('%Y-%m-%d %H:%M:%S')
+            'created_at': format_business_time(so.created_at),
+            'updated_at': format_business_time(so.updated_at)
         })
 
     summary = {

@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from extensions import db
+from business_time import format_business_time
 from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -132,7 +133,7 @@ def serialize_order(order, include_items=True, include_supplier_orders=True):
         'station_id': station.id if station else None,
         'station_name': station.station_name if station else None,
         'station_address': station.address if station else None,
-        'created_at': order.created_at.strftime('%Y-%m-%d %H:%M:%S') if order.created_at else None
+        'created_at': format_business_time(order.created_at)
     }
 
     if include_items:
