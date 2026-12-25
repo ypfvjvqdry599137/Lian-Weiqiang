@@ -221,6 +221,14 @@ class DeliverySchedule(db.Model):
     morning_end = db.Column(db.String(5), nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+
+class DeliveryRulesContent(db.Model):
+    __tablename__ = 'delivery_rules_content'
+    id = db.Column(db.Integer, primary_key=True)
+    intro = db.Column(db.Text, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ============================================
 # 用户地址模型
 # ============================================

@@ -241,6 +241,7 @@ def get_default_address():
 @client_bp.route('/delivery-zones', methods=['GET'])
 def get_delivery_zones():
     from models import DeliveryZone
+    from delivery_rules_content import get_delivery_rules_intro
     zones = DeliveryZone.query.filter_by(is_active=True).all()
     result = []
     for zone in zones:
@@ -256,7 +257,7 @@ def get_delivery_zones():
             'station_name': zone.station.station_name if zone.station else None,
             'station_address': zone.station.address if zone.station else None
         })
-    return jsonify({'zones': result})
+    return jsonify({'zones': result, 'rules_intro': get_delivery_rules_intro()})
 
 @client_bp.route('/delivery/check', methods=['POST'])
 def check_delivery():

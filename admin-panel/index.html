@@ -138,6 +138,18 @@
                     <h2>📍 配送区域</h2>
                     <button class="btn btn-primary" onclick="showDeliveryZoneModal()">+ 添加配送区域</button>
                 </div>
+                <form id="delivery-rules-content-form" class="data-card" style="margin-bottom: 20px;">
+                    <div class="data-card-content">
+                        <h3>小程序“配送与运费规则”页面说明</h3>
+                        <p>只修改页面顶部的说明文字。各区域金额和配送范围仍由下方的配送区域设置自动生成，结算金额以订单页为准。</p>
+                        <div class="form-group">
+                            <label for="delivery-rules-intro">页面说明</label>
+                            <textarea id="delivery-rules-intro" maxlength="1000" rows="4" placeholder="例如：配送范围和运费按收货地址所属区域计算"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存页面说明</button>
+                        <p id="delivery-rules-content-status" role="status" aria-live="polite"></p>
+                    </div>
+                </form>
                 <div class="data-card" style="margin-bottom: 20px;">
                     <div class="data-card-content">
                         <h3>每日截单与次日上午配送</h3>

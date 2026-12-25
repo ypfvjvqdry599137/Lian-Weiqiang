@@ -10,7 +10,7 @@ describe('配送与运费规则', () => {
   test('展示后台配置的区域、近距离免费与满额免配送费', () => {
     const request = jest.spyOn(getApp(), 'request').mockImplementation(options => {
       expect(options.url).toBe('/client/delivery-zones');
-      options.success({ data: { zones: [{
+      options.success({ data: { rules_intro: '后台维护的说明', zones: [{
         id: 3,
         zone_name: '湖东片区',
         radius: 5000,
@@ -30,6 +30,7 @@ describe('配送与运费规则', () => {
       feeText: '超出近距离免费范围时，配送费 ¥3.00',
       thresholdText: '商品满 ¥80.00 免配送费'
     }));
+    expect(page.data.intro).toBe('后台维护的说明');
     request.mockRestore();
   });
 

@@ -15,6 +15,7 @@
 
 .rules-intro {
   margin-bottom: 20rpx;
+    white-space: pre-line;
   color: #69756c;
   font-size: 25rpx;
   line-height: 1.6;

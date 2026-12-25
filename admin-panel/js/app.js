@@ -1375,6 +1375,7 @@ async function loadDeliveryZonesForFilter(selectId, options = {}) {
     }
 }
 async function loadDeliveryZones() {
+    await loadDeliveryRulesContent();
     await loadDeliverySchedule();
     const zonesData = await fetchData('/admin/delivery-zones');
     const zonesList = document.getElementById('delivery-zones-list');
@@ -1406,6 +1407,27 @@ async function loadDeliveryZones() {
         });
     }
 }
+
+async function loadDeliveryRulesContent() {
+    const status = document.getElementById('delivery-rules-content-status');
+    const data = await fetchData('/admin/delivery-rules-content');
+    if (!data) {
+        status.textContent = `读取页面说明失败：${window.lastFetchError || '请重试'}`;
+        return;
+    }
+    document.getElementById('delivery-rules-intro').value = data.intro || '';
+    status.textContent = '';
+}
+
+document.getElementById('delivery-rules-content-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const status = document.getElementById('delivery-rules-content-status');
+    const intro = document.getElementById('delivery-rules-intro').value.trim();
+    status.textContent = '正在保存…';
+    const result = await fetchData('/admin/delivery-rules-content', 'PUT', { intro });
+    status.textContent = result ? '页面说明已保存；新版小程序发布后，用户重新打开规则页即可看到。'
+        : `保存失败：${window.lastFetchError || '请重试'}`;
+});
 
 async function loadDeliverySchedule() {
     const schedule = await fetchData('/admin/delivery-schedule');

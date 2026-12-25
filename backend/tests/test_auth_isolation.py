@@ -94,6 +94,25 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertEqual(len(self.client.get('/client/orders', headers=self.a).get_json()['orders']), 1)
         self.assertEqual(self.client.get('/client/orders', headers=self.b).get_json()['orders'], [])
 
+    def test_admin_can_edit_public_delivery_rules_intro(self):
+        path = '/admin/delivery-rules-content'
+        self.assertEqual(self.client.get(path).status_code, 401)
+        self.assertEqual(self.client.put(path, json={'intro': '任意内容'}).status_code, 401)
+        admin_token = issue_token('admin', 1, self.app.config['ADMIN_PASSWORD_HASH'])
+        headers = {'Authorization': f'Bearer {admin_token}'}
+
+        default = self.client.get(path, headers=headers).get_json()['intro']
+        self.assertIn('实际费用以提交订单页为准', default)
+        self.assertEqual(self.client.get('/client/delivery-zones').get_json()['rules_intro'], default)
+        self.assertEqual(self.client.put(path, headers=headers, json={'intro': 'a' * 1001}).status_code, 400)
+        self.assertEqual(self.client.put(path, headers=headers, json={'intro': 3}).status_code, 400)
+
+        updated = '  两公里内免费配送。\n实际配送费以结算页为准。  '
+        response = self.client.put(path, headers=headers, json={'intro': updated})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()['intro'], updated.strip())
+        self.assertEqual(self.client.get('/client/delivery-zones').get_json()['rules_intro'], updated.strip())
+
     def test_order_time_is_beijing_time_in_admin_and_client_views(self):
         self.order.created_at = datetime(2026, 12, 24, 17, 59, 56)
         db.session.commit()

@@ -1,5 +1,6 @@
 const app = getApp();
 const { hidePrivateShareMenu } = require('../../utils/share');
+const DEFAULT_INTRO = '配送范围和运费按收货地址所属区域计算，实际费用以提交订单页为准。';
 
 function formatKilometers(meters) {
   return (Number(meters) / 1000).toFixed(1).replace(/\.0$/, '');
@@ -28,6 +29,7 @@ function formatZone(zone) {
 Page({
   data: {
     zones: [],
+    intro: DEFAULT_INTRO,
     loading: true,
     loadFailed: false
   },
@@ -46,7 +48,8 @@ Page({
       url: '/client/delivery-zones',
       success: (res) => {
         const zones = res.data && Array.isArray(res.data.zones) ? res.data.zones : [];
-        this.setData({ zones: zones.map(formatZone), loading: false });
+        const intro = res.data && typeof res.data.rules_intro === 'string' ? res.data.rules_intro : DEFAULT_INTRO;
+        this.setData({ zones: zones.map(formatZone), intro, loading: false });
       },
       fail: () => this.setData({ loading: false, loadFailed: true })
     });

@@ -1,5 +1,5 @@
 <view class="rules-page">
-  <view class="rules-intro">配送范围和运费按收货地址所属区域计算，实际费用以提交订单页为准。</view>
+  <view wx:if="{{intro}}" class="rules-intro">{{intro}}</view>
 
   <view wx:if="{{loading}}" class="rules-state">正在加载配送规则...</view>
   <view wx:elif="{{loadFailed}}" class="rules-state rules-retry" bindtap="loadRules">加载失败，点击重试</view>

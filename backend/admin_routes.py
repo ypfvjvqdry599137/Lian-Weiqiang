@@ -1129,6 +1129,27 @@ def update_supplier_order_status(order_id):
 
 # ==================== 配送区域管理 ====================
 
+@admin_bp.route('/delivery-rules-content', methods=['GET', 'PUT'])
+def delivery_rules_content_settings():
+    from delivery_rules_content import get_delivery_rules_intro
+    from models import DeliveryRulesContent
+
+    if request.method == 'GET':
+        return jsonify({'intro': get_delivery_rules_intro()}), 200
+
+    data = request.get_json(silent=True)
+    intro = data.get('intro') if isinstance(data, dict) else None
+    if not isinstance(intro, str) or len(intro) > 1000:
+        return jsonify({'message': '页面说明最多 1000 字'}), 400
+    row = db.session.get(DeliveryRulesContent, 1)
+    if row is None:
+        row = DeliveryRulesContent(id=1, intro=intro.strip())
+        db.session.add(row)
+    else:
+        row.intro = intro.strip()
+    db.session.commit()
+    return jsonify({'intro': row.intro}), 200
+
 @admin_bp.route('/delivery-schedule', methods=['GET', 'PUT'])
 def delivery_schedule_settings():
     from models import DeliverySchedule
