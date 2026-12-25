@@ -37,6 +37,7 @@ Page({
 
           this.setData({
             product: res.data,
+            quantity: 1,
             processingOptions: processingOptions,
             hasProcessingOptions: processingOptions.length > 0,
             selectedProcessingOption: processingOptions[0] || ''
@@ -62,6 +63,14 @@ Page({
   selectProcessingOption(e) {
     const option = e.currentTarget.dataset.option || '';
     this.setData({ selectedProcessingOption: option });
+  },
+
+  goToCart() {
+    wx.navigateTo({ url: '/pages/cart/cart' });
+  },
+
+  showDeliveryRules() {
+    wx.navigateTo({ url: '/pages/delivery-rules/delivery-rules' });
   },
 
   decreaseQuantity() {
