@@ -316,6 +316,15 @@
             <!-- 订单管理 -->
             <div id="page-orders" class="page active">
                 <h2>🛒 订单管理</h2>
+                <form id="print-settings-form" class="data-card" style="margin-bottom: 20px;" onsubmit="savePrintSettings(event)">
+                    <div class="data-card-content">
+                        <h3>飞鹅自动打印</h3>
+                        <label><input type="checkbox" id="print-settings-enabled" disabled> 新付款订单自动打印小票</label>
+                        <button type="submit" id="print-settings-save" class="btn btn-primary" disabled>保存设置</button>
+                        <p id="print-settings-status" role="status" aria-live="polite">正在读取打印设置…</p>
+                        <p class="form-help">关闭后停止发送新小票；重新开启只打印开启后付款的新订单，不补打关闭期间的订单。已提交飞鹅的任务无法撤回。</p>
+                    </div>
+                </form>
                 <div class="tabs">
                     <button class="tab active" data-status="all">全部</button>
                     <button class="tab" data-status="10">待付款</button>
@@ -857,6 +866,6 @@
             </div>
         </div>
     </div>
-    <script src="/admin-panel/js/app.js?v=wechat-shipping-1"></script>
+    <script src="/admin-panel/js/app.js?v=print-settings-1"></script>
 </body>
 </html>

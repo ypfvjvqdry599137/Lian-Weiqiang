@@ -93,6 +93,7 @@ jobs:
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_delivery_schedule_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_ingredient_special_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_feie_print_schema.sql
+              mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_print_settings_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_delivery_rules_content_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_wechat_shipping_schema.sql
             else
@@ -171,12 +172,12 @@ jobs:
             EOF
             sudo systemctl daemon-reload
             sudo systemctl enable fresh-produce-feie.service
-            if [ -n "${FEIE_USER:-}" ] && [ -n "${FEIE_UKEY:-}" ] && [ -n "${FEIE_PRINTER_SN:-}" ] && [ -n "${FEIE_ACTIVATED_AT:-}" ]; then
+            if [ -n "${FEIE_USER:-}" ] && [ -n "${FEIE_UKEY:-}" ] && [ -n "${FEIE_PRINTER_SN:-}" ]; then
               sudo systemctl restart fresh-produce-feie.service
               sudo systemctl is-active fresh-produce-feie.service
             else
               sudo systemctl stop fresh-produce-feie.service || true
-              echo 'Feie worker installed; configure developer user, UKEY, printer SN and activation time to enable.'
+              echo 'Feie worker installed; configure developer user, UKEY and printer SN to use the admin switch.'
             fi
 
             sudo tee /etc/systemd/system/fresh-produce-wechat-shipping.service >/dev/null <<EOF

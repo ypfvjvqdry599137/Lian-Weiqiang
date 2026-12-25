@@ -499,6 +499,15 @@ class OrderPrintJob(db.Model):
     order = db.relationship('OrderMaster', backref=db.backref('print_job', uselist=False))
 
 
+class PrintSettings(db.Model):
+    __tablename__ = 'print_settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    is_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    enabled_at = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class WeChatShippingJob(db.Model):
     __tablename__ = 'wechat_shipping_job'
 

@@ -1576,6 +1576,10 @@ def get_all_orders():
 def retry_order_print(order_sn):
     from models import OrderPrintJob
     from feie_print_worker import printable
+    from print_settings import print_state
+
+    if not print_state()[0]:
+        return jsonify({'message': '自动打印已关闭，请先开启后再重试打印'}), 409
 
     job = (OrderPrintJob.query.filter_by(order_sn=order_sn)
            .with_for_update().first_or_404())
@@ -1591,6 +1595,25 @@ def retry_order_print(order_sn):
     job.next_check_at = None
     db.session.commit()
     return jsonify({'message': '已加入打印队列'}), 200
+
+
+@admin_bp.route('/print-settings', methods=['GET', 'PUT'])
+def automatic_print_settings():
+    from business_time import format_business_time
+    from print_settings import print_state, set_print_enabled
+
+    if request.method == 'PUT':
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or not isinstance(data.get('enabled'), bool):
+            return jsonify({'message': '请明确设置是否启用自动打印'}), 400
+        try:
+            set_print_enabled(data['enabled'])
+        except ValueError as exc:
+            return jsonify({'message': str(exc)}), 409
+
+    enabled, cutoff, configured = print_state()
+    return jsonify({'enabled': enabled, 'configured': configured,
+                    'enabled_at': format_business_time(cutoff) if enabled else None}), 200
 
 
 @admin_bp.route('/orders/<order_sn>/wechat-shipping/retry', methods=['POST'])

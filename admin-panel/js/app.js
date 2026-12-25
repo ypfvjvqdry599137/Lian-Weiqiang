@@ -552,6 +552,7 @@ async function renderPage() {
             await loadSupplierOrders();
             break;
         case 'orders':
+            await loadPrintSettings();
             await loadOrders();
             break;
     }
@@ -1554,6 +1555,45 @@ async function deleteDeliveryZone(zoneId) {
 }
 
 // ==================== 订单管理 (Orders) ====================
+
+async function loadPrintSettings() {
+    const checkbox = document.getElementById('print-settings-enabled');
+    const saveButton = document.getElementById('print-settings-save');
+    const status = document.getElementById('print-settings-status');
+    checkbox.disabled = true;
+    saveButton.disabled = true;
+    status.textContent = '正在读取打印设置…';
+    const data = await fetchData('/admin/print-settings');
+    if (!data) {
+        status.textContent = '打印设置读取失败，请重新进入订单管理页';
+        return;
+    }
+    checkbox.checked = Boolean(data.enabled);
+    checkbox.disabled = !data.configured;
+    saveButton.disabled = !data.configured;
+    status.textContent = !data.configured ? '飞鹅账号或设备编号尚未配置，无法开启自动打印'
+        : data.enabled ? `自动打印已开启${data.enabled_at ? `（从 ${data.enabled_at} 起）` : ''}`
+        : '自动打印已关闭';
+}
+
+async function savePrintSettings(event) {
+    event.preventDefault();
+    const checkbox = document.getElementById('print-settings-enabled');
+    const saveButton = document.getElementById('print-settings-save');
+    const status = document.getElementById('print-settings-status');
+    saveButton.disabled = true;
+    status.textContent = '正在保存打印设置…';
+    const data = await fetchData('/admin/print-settings', 'PUT', { enabled: checkbox.checked }, true);
+    if (!data) {
+        status.textContent = '保存失败，请检查提示后重试';
+        saveButton.disabled = false;
+        return;
+    }
+    checkbox.checked = data.enabled;
+    status.textContent = data.enabled ? `自动打印已开启（从 ${data.enabled_at} 起）` : '自动打印已关闭';
+    saveButton.disabled = false;
+    await loadOrders();
+}
 
 let currentOrderStatusFilter = 'all';
 let ordersLoadSequence = 0;

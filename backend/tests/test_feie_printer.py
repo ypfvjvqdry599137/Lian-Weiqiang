@@ -1,7 +1,7 @@
 import os
 import sys
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import patch
 from urllib.parse import parse_qs
@@ -20,7 +20,8 @@ from auth import issue_token
 from extensions import db
 from feie_printer import FeieRejected, FeieUnknown, activation_time, call_feie, render_receipt
 from feie_print_worker import check_one, collect_jobs, dispatch_one, recover_interrupted_jobs
-from models import OrderItem, OrderMaster, OrderPrintJob, User
+from models import OrderItem, OrderMaster, OrderPrintJob, PrintSettings, User
+from print_settings import print_state, set_print_enabled
 
 
 class FeiePrinterTests(unittest.TestCase):
@@ -39,6 +40,9 @@ class FeiePrinterTests(unittest.TestCase):
         token = issue_token('admin', 1, self.app.config['ADMIN_PASSWORD_HASH'])
         self.admin_headers = {'Authorization': f'Bearer {token}'}
         self.now = datetime.utcnow().replace(microsecond=0)
+        self.app.config.update(FEIE_USER='test-user', FEIE_UKEY='test-key',
+                               FEIE_PRINTER_SN='printer-1',
+                               FEIE_ACTIVATED_AT=(self.now - timedelta(hours=1)).replace(tzinfo=timezone.utc).isoformat())
         user = User(openid='feie-test')
         db.session.add(user)
         db.session.flush()
@@ -167,6 +171,81 @@ class FeiePrinterTests(unittest.TestCase):
                          datetime(2026, 12, 23, 15, 30))
         with self.assertRaises(ValueError):
             activation_time('2026-12-23 23:30:00')
+
+    def test_admin_switch_defaults_to_existing_activation_and_requires_admin(self):
+        self.assertEqual(self.client.get('/admin/print-settings').status_code, 401)
+        initial = self.client.get('/admin/print-settings', headers=self.admin_headers).get_json()
+        self.assertTrue(initial['enabled'])
+        self.assertTrue(initial['configured'])
+        self.assertIsNone(db.session.get(PrintSettings, 1))
+        self.assertEqual(self.client.put('/admin/print-settings', json={'enabled': 'false'},
+                                         headers=self.admin_headers).status_code, 400)
+        self.assertEqual(self.client.put('/admin/print-settings', json={'enabled': False}).status_code, 401)
+
+    def test_switch_off_stops_queue_and_reenable_does_not_backfill(self):
+        self.pay()
+        collect_jobs(self.now - timedelta(seconds=1), 'printer-1')
+        queued = OrderPrintJob.query.one()
+        self.assertEqual(queued.status, 'queued')
+        response = self.client.put('/admin/print-settings', json={'enabled': False},
+                                   headers=self.admin_headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.get_json()['enabled'])
+        self.assertEqual(queued.status, 'skipped')
+        with patch('feie_print_worker.print_order') as send:
+            self.assertFalse(dispatch_one('test-user', 'test-key', self.now))
+            send.assert_not_called()
+        later = self.now + timedelta(hours=1)
+        self.assertEqual(self.client.post('/admin/orders/FEIE_TEST_001/print/retry',
+                                          headers=self.admin_headers).status_code, 409)
+        set_print_enabled(True, now=later)
+        self.assertEqual(print_state()[1], later)
+        collect_jobs(self.now - timedelta(hours=1), 'printer-1')
+        self.assertEqual(OrderPrintJob.query.count(), 1)
+        self.assertEqual(queued.status, 'skipped')
+        second = OrderMaster(order_sn='FEIE_TEST_002', user_id=self.order.user_id,
+                             order_status=20, paid_at=later + timedelta(seconds=1))
+        db.session.add(second)
+        db.session.commit()
+        collect_jobs(self.now - timedelta(hours=1), 'printer-1')
+        self.assertEqual(OrderPrintJob.query.filter_by(status='queued').count(), 1)
+        self.assertEqual(OrderPrintJob.query.filter_by(status='queued').one().order_sn, 'FEIE_TEST_002')
+
+    def test_switch_cannot_enable_without_printer_configuration(self):
+        self.client.put('/admin/print-settings', json={'enabled': False}, headers=self.admin_headers)
+        self.app.config['FEIE_UKEY'] = ''
+        response = self.client.put('/admin/print-settings', json={'enabled': True},
+                                   headers=self.admin_headers)
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(db.session.get(PrintSettings, 1).is_enabled)
+
+    def test_new_install_can_enable_without_env_activation_timestamp(self):
+        self.app.config['FEIE_ACTIVATED_AT'] = ''
+        initial = self.client.get('/admin/print-settings', headers=self.admin_headers).get_json()
+        self.assertFalse(initial['enabled'])
+        self.assertTrue(initial['configured'])
+        response = self.client.put('/admin/print-settings', json={'enabled': True},
+                                   headers=self.admin_headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()['enabled'])
+        self.assertIsNotNone(db.session.get(PrintSettings, 1).enabled_at)
+
+    def test_explicit_retry_of_failed_old_order_remains_available(self):
+        self.pay()
+        collect_jobs(self.now - timedelta(hours=1), 'printer-1')
+        job = OrderPrintJob.query.one()
+        job.status = 'failed'
+        job.attempts = 1
+        db.session.commit()
+        set_print_enabled(False, now=self.now + timedelta(minutes=1))
+        set_print_enabled(True, now=self.now + timedelta(minutes=2))
+        response = self.client.post('/admin/orders/FEIE_TEST_001/print/retry',
+                                    headers=self.admin_headers)
+        self.assertEqual(response.status_code, 200)
+        with patch('feie_print_worker.print_order', return_value='manual-receipt') as send:
+            self.assertTrue(dispatch_one('test-user', 'test-key'))
+            send.assert_called_once()
+        self.assertEqual(job.status, 'accepted')
 
 
 if __name__ == '__main__':
