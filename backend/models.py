@@ -499,6 +499,21 @@ class OrderPrintJob(db.Model):
     order = db.relationship('OrderMaster', backref=db.backref('print_job', uselist=False))
 
 
+class WeChatShippingJob(db.Model):
+    __tablename__ = 'wechat_shipping_job'
+
+    order_sn = db.Column(db.String(32), db.ForeignKey('order_master.order_sn'), primary_key=True)
+    status = db.Column(db.String(16), nullable=False, default='queued')
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    last_error = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    last_attempt_at = db.Column(db.DateTime, nullable=True)
+    next_attempt_at = db.Column(db.DateTime, nullable=True)
+    synced_at = db.Column(db.DateTime, nullable=True)
+
+    order = db.relationship('OrderMaster', backref=db.backref('wechat_shipping_job', uselist=False))
+
+
 class ManualRefund(db.Model):
     __tablename__ = 'manual_refund'
 

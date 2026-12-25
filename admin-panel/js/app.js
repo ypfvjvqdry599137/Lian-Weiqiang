@@ -1629,6 +1629,7 @@ async function loadOrders() {
                     ${order.delivery_promise ? `<p>配送安排: ${escapeHtml(order.delivery_promise)}</p>` : ''}
                     ${refund ? `<p>退款：${refundLabels[refund.status] || '状态未知'}${refund.out_refund_no ? `，商户退款单号：${escapeHtml(refund.out_refund_no)}` : ''}${refund.refund_channel ? `，微信返回渠道：${{ ORIGINAL: '原路', BALANCE: '余额', OTHER_BALANCE: '其他余额账户', OTHER_BANKCARD: '其他银行卡' }[refund.refund_channel] || '待核对'}` : ''}</p>` : ''}
                     ${order.print_status ? `<p>小票：${printLabels[order.print_status] || escapeHtml(order.print_status)}${order.print_error ? `（${escapeHtml(order.print_error)}）` : ''}</p>` : ''}
+                    ${order.wechat_shipping_status ? `<p>微信发货：${{queued: '待同步', retry: '同步重试中', synced: '已同步', failed: '同步失败', skipped: '未上报'}[order.wechat_shipping_status] || escapeHtml(order.wechat_shipping_status)}${order.wechat_shipping_error ? `（${escapeHtml(order.wechat_shipping_error)}）` : ''}</p>` : (order.order_status === 20 && !order.refund_summary ? '<p>微信发货：开始配送后自动同步</p>' : '')}
                     <div style="margin-top:10px;padding-top:10px;border-top:1px solid #eee;">
                         ${itemsHtml}
                     </div>
@@ -1637,6 +1638,7 @@ async function loadOrders() {
                 <div class="data-card-actions">
                     ${renderOrderStatusSelect(order)}
                     ${['failed', 'uncertain'].includes(order.print_status) ? `<button class="btn btn-sm" onclick="retryOrderPrint(${orderSnArg}, ${order.print_status === 'uncertain'})">${order.print_status === 'uncertain' ? '核对后重发小票' : '重试打印'}</button>` : ''}
+                    ${order.wechat_shipping_status === 'failed' ? `<button class="btn btn-sm" onclick="retryWechatShipping(${orderSnArg})">重试同步微信发货</button>` : ''}
                     ${order.can_request_refund ? `<button class="btn btn-sm btn-danger" onclick="openWechatRefundModal(${orderSnArg}, ${amountArg}, false)">向微信申请整单退款</button>` : ''}
                     ${order.can_retry_wechat_refund ? `<button class="btn btn-sm btn-danger" onclick="openWechatRefundModal(${orderSnArg}, ${amountArg}, true)">沿用原退款单号重试</button>` : ''}
                     ${order.can_request_refund ? `<button class="btn btn-sm" onclick="requestManualRefund(${orderSnArg})">创建人工退款待办</button>` : ''}
@@ -1655,6 +1657,15 @@ async function retryOrderPrint(orderSn, uncertain) {
         { confirm_not_printed: Boolean(uncertain) }, true);
     if (result) {
         alert(result.message || '已加入打印队列');
+        await loadOrders();
+    }
+}
+
+async function retryWechatShipping(orderSn) {
+    const result = await fetchData(`/admin/orders/${encodeURIComponent(orderSn)}/wechat-shipping/retry`,
+        'POST', {}, true);
+    if (result) {
+        alert(result.message || '已加入微信发货同步队列');
         await loadOrders();
     }
 }

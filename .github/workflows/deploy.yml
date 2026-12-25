@@ -94,6 +94,7 @@ jobs:
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_ingredient_special_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_feie_print_schema.sql
               mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_delivery_rules_content_schema.sql
+              mysql --defaults-extra-file="$MYSQL_CNF" "$DB_NAME" < schema/update_wechat_shipping_schema.sql
             else
               echo "Missing MySQL connection settings; refusing to restart without the required schema migration" >&2
               exit 1
@@ -176,4 +177,31 @@ jobs:
             else
               sudo systemctl stop fresh-produce-feie.service || true
               echo 'Feie worker installed; configure developer user, UKEY, printer SN and activation time to enable.'
+            fi
+
+            sudo tee /etc/systemd/system/fresh-produce-wechat-shipping.service >/dev/null <<EOF
+            [Unit]
+            Description=Fresh Produce WeChat order shipping reconciliation
+            After=network-online.target mysql.service
+            Wants=network-online.target
+
+            [Service]
+            Type=simple
+            User=$(id -un)
+            WorkingDirectory=$PROJECT_DIR/backend
+            ExecStart=$PROJECT_DIR/backend/venv/bin/python $PROJECT_DIR/backend/wechat_shipping_worker.py
+            Restart=on-failure
+            RestartSec=10
+
+            [Install]
+            WantedBy=multi-user.target
+            EOF
+            sudo systemctl daemon-reload
+            sudo systemctl enable fresh-produce-wechat-shipping.service
+            if [ -n "${WECHAT_MINI_PROGRAM_APPID:-${WECHAT_APPID:-}}" ] && [ -n "${WECHAT_MINI_PROGRAM_SECRET:-${WECHAT_APP_SECRET:-}}" ]; then
+              sudo systemctl restart fresh-produce-wechat-shipping.service
+              sudo systemctl is-active fresh-produce-wechat-shipping.service
+            else
+              sudo systemctl stop fresh-produce-wechat-shipping.service || true
+              echo 'WeChat shipping worker installed; configure mini program AppID and AppSecret to enable.'
             fi

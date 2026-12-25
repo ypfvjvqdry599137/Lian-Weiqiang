@@ -1507,6 +1507,7 @@ def get_all_orders():
         selectinload(OrderMaster.manual_refunds),
         selectinload(OrderMaster.fulfillment_issues),
         selectinload(OrderMaster.print_job),
+        selectinload(OrderMaster.wechat_shipping_job),
     ).order_by(OrderMaster.created_at.desc()).all()
     output = []
     for order in orders:
@@ -1547,6 +1548,8 @@ def get_all_orders():
             'print_status': order.print_job.status if order.print_job else None,
             'print_error': order.print_job.last_error if order.print_job else None,
             'print_receipt_id': order.print_job.feie_order_id if order.print_job else None,
+            'wechat_shipping_status': order.wechat_shipping_job.status if order.wechat_shipping_job else None,
+            'wechat_shipping_error': order.wechat_shipping_job.last_error if order.wechat_shipping_job else None,
             'can_request_refund': order.order_status in (20, 30, 40, 50) and bool(order.transaction_id)
                                   and not order.refund_status and not has_refund_hold(order),
             'can_retry_wechat_refund': refund is not None and refund.status == 'APPLYING'
@@ -1588,6 +1591,24 @@ def retry_order_print(order_sn):
     job.next_check_at = None
     db.session.commit()
     return jsonify({'message': '已加入打印队列'}), 200
+
+
+@admin_bp.route('/orders/<order_sn>/wechat-shipping/retry', methods=['POST'])
+def retry_wechat_shipping(order_sn):
+    from models import WeChatShippingJob
+    from wechat_shipping_worker import eligible
+
+    job = (WeChatShippingJob.query.filter_by(order_sn=order_sn)
+           .with_for_update().first_or_404())
+    if job.status != 'failed':
+        return jsonify({'message': '当前微信发货状态无需人工重试'}), 409
+    if not eligible(job.order):
+        return jsonify({'message': '订单未实际开始配送或已停止履约，不能上报微信发货'}), 409
+    job.status = 'retry'
+    job.next_attempt_at = None
+    job.last_error = None
+    db.session.commit()
+    return jsonify({'message': '已加入微信发货同步队列，系统会先查询微信状态'}), 200
 
 
 @admin_bp.route('/orders/<order_sn>/manual-refunds', methods=['GET'])
@@ -1861,6 +1882,8 @@ def update_order_status(order_sn):
         return jsonify({"message": "只能按已支付、配送中、已送达、已完成顺序更新；取消和退款不能直接修改订单状态"}), 400
     if has_refund_hold(order):
         return jsonify({'message': '订单正在退款核验中，不能推进配送'}), 409
+    if new_status == 30 and any(supplier_order.status != 30 for supplier_order in order.supplier_orders):
+        return jsonify({'message': '供应商备货未全部完成，不能开始配送'}), 409
     
     order.order_status = new_status
     db.session.commit()
