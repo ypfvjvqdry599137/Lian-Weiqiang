@@ -109,6 +109,29 @@ describe('App authenticated requests', () => {
     expect(wx.requestPayment).toHaveBeenCalledTimes(1);
   });
 
+  test('chosen window only warns when payment is after the cutoff', async () => {
+    wx.requestPayment.mockImplementation(({ success }) => success({}));
+    wx.request.mockImplementation(({ url, success }) => {
+      success({ statusCode: 200, data: url.endsWith('/wechat-pay') ? {
+        payment: { package: 'prepay_id=test' },
+        delivery_schedule: { enabled: true, slot_selection_enabled: true,
+          selected_slot_key: '2026-11-18|08:00|10:00', is_scheduled_morning: true,
+          requires_cutoff_notice: false, promise: '2026-11-18 08:00–10:00 配送' }
+      } : { order_status: 20, delivery_promise: '2026-11-18 08:00–10:00 配送' } });
+    });
+    await app.payWechatOrder('ORDER-SELECTED');
+    expect(wx.showModal).not.toHaveBeenCalled();
+    expect(wx.requestPayment).toHaveBeenCalledTimes(1);
+  });
+
+  test('expired selected window blocks payment before opening WeChat', async () => {
+    wx.request.mockImplementation(({ success }) => success({ statusCode: 409, data: {
+      message: '配送时段已失效', delivery_options: []
+    } }));
+    await expect(app.payWechatOrder('ORDER-STALE')).rejects.toMatchObject({ statusCode: 409 });
+    expect(wx.requestPayment).not.toHaveBeenCalled();
+  });
+
   test('dated promise from an older server still warns before payment', async () => {
     wx.showModal.mockImplementation(({ success }) => success({ confirm: true }));
     wx.requestPayment.mockImplementation(({ success }) => success({}));

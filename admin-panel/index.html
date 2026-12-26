@@ -171,6 +171,26 @@
                                 <label for="schedule-morning-end">次日上午配送结束</label>
                                 <input type="time" id="schedule-morning-end" value="10:00">
                             </div>
+                              <div class="form-group checkbox">
+                                  <input type="checkbox" id="schedule-slot-enabled">
+                                  <label for="schedule-slot-enabled">允许用户选择配送时段</label>
+                              </div>
+                              <div id="schedule-slot-fields">
+                                  <p>截单后仅提供次日上午配送；其余时间可选仍可履约的当天时段或次日上午。</p>
+                                  <div class="form-group">
+                                      <label for="schedule-lead-minutes">至少提前准备（分钟）</label>
+                                      <input type="number" id="schedule-lead-minutes" min="0" max="240" value="45">
+                                  </div>
+                                  <div class="form-group">
+                                      <label for="schedule-morning-capacity">次日上午最多接单数（0 表示不限）</label>
+                                      <input type="number" id="schedule-morning-capacity" min="0" max="10000" value="0">
+                                  </div>
+                                  <div class="form-group">
+                                      <label>当天白天可选时段（按时间顺序添加，0 表示不限单）</label>
+                                      <div id="schedule-daytime-slots"></div>
+                                      <button type="button" class="btn" onclick="addDeliverySlotRow()">+ 添加时段</button>
+                                  </div>
+                              </div>
                             <button type="submit" class="btn btn-primary">保存截单设置</button>
                             <p id="delivery-schedule-status" role="status" aria-live="polite">正在读取截单设置…</p>
                         </form>

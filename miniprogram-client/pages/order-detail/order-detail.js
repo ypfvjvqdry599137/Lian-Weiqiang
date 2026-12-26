@@ -4,7 +4,9 @@ const { hidePrivateShareMenu } = require('../../utils/share');
 Page({
   data: {
     orderSn: '',
-    order: null
+    order: null,
+    slotPickerIndex: 0,
+    slotNeedsSelection: false
   },
 
   onLoad(options) {
@@ -25,8 +27,12 @@ Page({
       success: (res) => {
         wx.hideLoading();
         if (res.data) {
+          const options = res.data.delivery_options || [];
+          const selectedIndex = options.findIndex(option => option.key === res.data.delivery_slot_key);
           this.setData({
-            order: res.data
+            order: res.data,
+            slotPickerIndex: Math.max(0, selectedIndex),
+            slotNeedsSelection: Boolean(res.data.can_change_delivery_slot && selectedIndex < 0)
           });
         }
       },
@@ -36,10 +42,46 @@ Page({
     });
   },
 
+  onDeliverySlotChange(e) {
+    const order = this.data.order;
+    if (!order || !order.can_pay) return;
+    const choice = (order.delivery_options || [])[Number(e.detail.value)];
+    if (!choice) return;
+    this.applyDeliverySlot(choice);
+  },
+
+  chooseFirstDeliverySlot() {
+    const order = this.data.order;
+    const choice = order && (order.delivery_options || [])[0];
+    if (choice) this.applyDeliverySlot(choice);
+  },
+
+  applyDeliverySlot(choice) {
+    const order = this.data.order;
+    wx.showLoading({ title: '更新时段中...' });
+    app.request({
+      url: `/client/orders/${encodeURIComponent(order.order_sn)}/delivery-slot`,
+      method: 'PUT',
+      data: { delivery_slot_key: choice.key },
+      success: () => {
+        wx.hideLoading();
+        this.loadOrderDetail(order.order_sn);
+      },
+      fail: () => {
+        wx.hideLoading();
+        this.loadOrderDetail(order.order_sn);
+      }
+    });
+  },
+
   async continuePay() {
     const order = this.data.order;
     if (!order || !order.can_pay) {
       wx.showToast({ title: '当前订单不能支付', icon: 'none' });
+      return;
+    }
+    if (this.data.slotNeedsSelection) {
+      wx.showToast({ title: '请先重新选择送达时段', icon: 'none' });
       return;
     }
 
@@ -53,6 +95,11 @@ Page({
         this.loadOrderDetail(order.order_sn);
       }, 300);
     } catch (error) {
+      if (error && error.statusCode === 409 && error.data && error.data.delivery_options) {
+        wx.showToast({ title: '时段已变化，请重新选择', icon: 'none' });
+        this.loadOrderDetail(order.order_sn);
+        return;
+      }
       const errorMessage = error && error.errMsg ? String(error.errMsg) : '';
       if (errorMessage.includes('cancel')) {
         wx.showToast({ title: '已取消支付', icon: 'none' });

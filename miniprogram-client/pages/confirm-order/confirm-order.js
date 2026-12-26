@@ -10,6 +10,10 @@ Page({
     deliveryZones: [],
     deliveryZone: null,
     deliverySchedule: null,
+    deliveryOptions: [],
+    selectedDeliverySlotIndex: 0,
+    selectedDeliverySlotKey: '',
+    selectedDeliverySlotLabel: '',
     isMorningDelivery: false,
     inRange: false,
     remark: '',
@@ -82,7 +86,7 @@ Page({
     this._deliveryRequestId = checkId;
     const addr = this.data.selectedAddress;
     if (!addr) {
-      this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, deliveryOptions: [], selectedDeliverySlotKey: '', isMorningDelivery: false, inRange: false });
       this.calculateFinalPrice();
       return;
     }
@@ -90,7 +94,7 @@ Page({
     const lng = parseFloat(addr.lng);
     const lat = parseFloat(addr.lat);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-      this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
+      this.setData({ deliveryZone: null, deliverySchedule: null, deliveryOptions: [], selectedDeliverySlotKey: '', isMorningDelivery: false, inRange: false });
       this.calculateFinalPrice();
       wx.showToast({ title: '请选择带定位的收货地址', icon: 'none' });
       return;
@@ -105,6 +109,11 @@ Page({
         if (checkId !== this._deliveryRequestId) return;
         const data = res.data || {};
         if (data.available) {
+          const schedule = data.delivery_schedule || null;
+          const options = schedule && schedule.slot_selection_enabled ? schedule.options || [] : [];
+          const previousKey = this.data.selectedDeliverySlotKey;
+          const selectedIndex = Math.max(0, options.findIndex(option => option.key === previousKey));
+          const selected = options[selectedIndex] || null;
           this.setData({
             deliveryZone: {
               id: data.zone_id,
@@ -119,18 +128,22 @@ Page({
               delivery_time: data.delivery_time,
               distance: data.distance
             },
-            deliverySchedule: data.delivery_schedule || null,
-            isMorningDelivery: isMorningDelivery(data.delivery_schedule),
+            deliverySchedule: schedule,
+            deliveryOptions: options,
+            selectedDeliverySlotIndex: selectedIndex,
+            selectedDeliverySlotKey: selected ? selected.key : '',
+            selectedDeliverySlotLabel: selected ? selected.label : '',
+            isMorningDelivery: selected ? Boolean(selected.requires_cutoff_notice) : isMorningDelivery(schedule),
             inRange: true
           });
         } else {
-          this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
+          this.setData({ deliveryZone: null, deliverySchedule: null, deliveryOptions: [], selectedDeliverySlotKey: '', isMorningDelivery: false, inRange: false });
         }
         this.calculateFinalPrice();
       },
       fail: () => {
         if (checkId !== this._deliveryRequestId) return;
-        this.setData({ deliveryZone: null, deliverySchedule: null, isMorningDelivery: false, inRange: false });
+        this.setData({ deliveryZone: null, deliverySchedule: null, deliveryOptions: [], selectedDeliverySlotKey: '', isMorningDelivery: false, inRange: false });
         this.calculateFinalPrice();
       }
     });
@@ -183,6 +196,18 @@ Page({
     this.setData({ remark: e.detail.value });
   },
 
+  onDeliverySlotChange(e) {
+    const index = Number(e.detail.value);
+    const selected = this.data.deliveryOptions[index];
+    if (!selected) return;
+    this.setData({
+      selectedDeliverySlotIndex: index,
+      selectedDeliverySlotKey: selected.key,
+      selectedDeliverySlotLabel: selected.label,
+      isMorningDelivery: Boolean(selected.requires_cutoff_notice)
+    });
+  },
+
   submitOrder() {
     if (this._submitting) return;
     if (!this.data.selectedAddress) {
@@ -201,6 +226,10 @@ Page({
       wx.showToast({ title: `还差¥${this.data.remainingMinimum}起送`, icon: 'none' });
       return;
     }
+    if (this.data.deliverySchedule && this.data.deliverySchedule.slot_selection_enabled && !this.data.selectedDeliverySlotKey) {
+      wx.showToast({ title: '当前没有可选配送时段，请稍后再试', icon: 'none' });
+      return;
+    }
 
     this._submitting = true;
     wx.showLoading({ title: '提交中...' });
@@ -215,6 +244,7 @@ Page({
         receiver_phone: this.data.selectedAddress.receiver_phone,
         receiver_address: this.data.selectedAddress.address,
         expected_total_amount: this.data.finalPrice,
+        delivery_slot_key: this.data.selectedDeliverySlotKey || undefined,
         remark: this.data.remark
       },
       success: (res) => {
@@ -253,6 +283,11 @@ Page({
         });
       }, 2000);
     } catch (error) {
+      if (error && error.statusCode === 409 && error.data && error.data.delivery_options) {
+        wx.showToast({ title: '请重新选择送达时段', icon: 'none' });
+        wx.redirectTo({ url: `/pages/order-detail/order-detail?sn=${encodeURIComponent(orderSn)}` });
+        return;
+      }
       const errorMessage = error && error.errMsg ? String(error.errMsg) : '';
       if (errorMessage.includes('cancel')) {
         wx.showToast({

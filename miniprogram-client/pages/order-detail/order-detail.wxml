@@ -39,6 +39,14 @@
       <text class="label">说明</text>
       <text class="value">以付款成功时间为准，截单后付款将改为次日上午配送</text>
     </view>
+    <view class="info-row" wx:if="{{order.can_change_delivery_slot}}">
+      <text class="label">选择送达时段</text>
+      <picker wx:if="{{order.delivery_options.length}}" range="{{order.delivery_options}}" range-key="label" value="{{slotPickerIndex}}" bindchange="onDeliverySlotChange">
+        <text class="value">{{slotNeedsSelection ? '当前时段已失效，请重新选择 ›' : '修改时段 ›'}}</text>
+      </picker>
+      <text wx:else class="value">暂无可选时段</text>
+    </view>
+    <button class="slot-reselect-btn" wx:if="{{slotNeedsSelection && order.delivery_options.length}}" bindtap="chooseFirstDeliverySlot">使用推荐时段：{{order.delivery_options[0].label}}</button>
     <view class="info-row">
       <text class="label">收货人</text>
       <text class="value">{{order.receiver_name}} {{order.receiver_phone}}</text>
@@ -87,7 +95,7 @@
   </view>
 
   <view class="detail-actions" wx:if="{{order.can_pay || order.can_cancel || order.can_hide}}">
-    <button wx:if="{{order.can_pay}}" class="continue-pay-btn" bindtap="continuePay">继续支付</button>
+    <button wx:if="{{order.can_pay}}" class="continue-pay-btn" bindtap="continuePay" disabled="{{slotNeedsSelection}}">继续支付</button>
     <button wx:if="{{order.can_cancel}}" class="cancel-order-btn" bindtap="cancelOrder">取消订单</button>
     <button wx:if="{{order.can_hide}}" class="hide-order-btn" bindtap="hideOrder">删除订单</button>
   </view>

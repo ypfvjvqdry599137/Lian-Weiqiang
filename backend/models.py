@@ -219,6 +219,10 @@ class DeliverySchedule(db.Model):
     cutoff_time = db.Column(db.String(5), nullable=False)
     morning_start = db.Column(db.String(5), nullable=False)
     morning_end = db.Column(db.String(5), nullable=False)
+    slot_selection_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    lead_minutes = db.Column(db.Integer, nullable=False, default=45)
+    morning_capacity = db.Column(db.Integer, nullable=False, default=0)
+    daytime_slots_json = db.Column(db.Text, nullable=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
@@ -464,6 +468,8 @@ class OrderMaster(db.Model):
     transaction_id = db.Column(db.String(100), nullable=True, comment='???????????')
     paid_at = db.Column(db.DateTime, nullable=True, comment='?????????')
     delivery_promise = db.Column(db.String(100), nullable=True, comment='付款时确定的配送安排')
+    delivery_slot_key = db.Column(db.String(32), nullable=True, index=True, comment='客户选择的配送日期和时段')
+    delivery_slot_reserved_until = db.Column(db.DateTime, nullable=True, comment='待付款时段预留到期时间 UTC')
     receiver_name = db.Column(db.String(50), nullable=True, comment='?????')
     receiver_phone = db.Column(db.String(20), nullable=True, comment='收货电话')
     receiver_address = db.Column(db.String(500), nullable=True, comment='收货地址')

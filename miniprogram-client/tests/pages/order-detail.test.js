@@ -58,4 +58,26 @@ describe('Order detail page', () => {
       icon: 'none'
     });
   });
+
+  test('expired slot requires a new selection before payment', async () => {
+    page.setData({
+      order: { order_sn: 'ORDER-STALE', can_pay: true },
+      slotNeedsSelection: true
+    });
+    await page.continuePay();
+    expect(app.payWechatOrder).not.toHaveBeenCalled();
+    expect(wx.showToast).toHaveBeenCalledWith({ title: '请先重新选择送达时段', icon: 'none' });
+  });
+
+  test('can apply the first available slot when the old slot expired', () => {
+    const choice = { key: '2026-11-18|08:00|10:00', label: '次日上午配送' };
+    app.request = jest.fn(({ success }) => success({ data: {} }));
+    page.setData({ order: { order_sn: 'ORDER-STALE', can_pay: true, delivery_options: [choice] } });
+    page.chooseFirstDeliverySlot();
+    expect(app.request).toHaveBeenCalledWith(expect.objectContaining({
+      url: '/client/orders/ORDER-STALE/delivery-slot',
+      method: 'PUT', data: { delivery_slot_key: choice.key }
+    }));
+    expect(page.loadOrderDetail).toHaveBeenCalledWith('ORDER-STALE');
+  });
 });

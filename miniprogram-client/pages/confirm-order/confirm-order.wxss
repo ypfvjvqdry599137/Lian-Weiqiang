@@ -108,6 +108,18 @@
 }
 
 /* 配送信息卡片 */
+.delivery-slot-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 20rpx 6rpx;
+  border-top: 1rpx solid #edf0ed;
+  font-size: 27rpx;
+}
+.slot-picker-label { color: #555; flex-shrink: 0; }
+.slot-picker-value { color: #288442; font-weight: 600; text-align: right; }
+.slot-picker-empty { color: #c44921; }
 .delivery-schedule-notice {
   margin-bottom: 20rpx;
   padding: 22rpx 24rpx;

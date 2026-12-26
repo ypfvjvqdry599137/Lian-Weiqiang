@@ -113,6 +113,7 @@ App({
         this.request({
           url: `/client/orders/${orderSn}/wechat-pay`,
           method: 'POST',
+          silent: true,
           success: (res) => resolve(res.data || {}),
           fail: reject
         });
@@ -146,7 +147,7 @@ App({
         });
       });
 
-      return await new Promise((resolve, reject) => {
+      const result = await new Promise((resolve, reject) => {
         this.request({
           url: `/client/orders/${orderSn}/pay`,
           method: 'POST',
@@ -156,6 +157,15 @@ App({
           fail: reject
         });
       });
+      if (schedule && schedule.selected_slot_key && result.delivery_promise &&
+          result.delivery_promise !== schedule.promise) {
+        wx.showModal({
+          title: '配送时段已更新',
+          content: `实际付款时间对应的配送安排为：${result.delivery_promise}。请以订单详情为准。`,
+          showCancel: false
+        });
+      }
+      return result;
     } finally {
       wx.hideLoading();
     }

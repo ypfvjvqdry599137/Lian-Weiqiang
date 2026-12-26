@@ -197,6 +197,29 @@ describe('Confirm order page', () => {
     expect(page.data.isMorningDelivery).toBe(true);
   });
 
+  test('checkout selects an available delivery window and sends its key', () => {
+    page.setData({ selectedAddress: { id: 12, lng: '116.1', lat: '39.9' }, totalPrice: '20.00' });
+    const options = [
+      { key: '2026-11-17|16:00|18:00', label: '2026-11-17 16:00–18:00 配送', requires_cutoff_notice: false },
+      { key: '2026-11-18|08:00|10:00', label: '2026-11-18 08:00–10:00 配送', requires_cutoff_notice: true }
+    ];
+    mockRequestByUrl([
+      { match: '/client/delivery/check', data: {
+        available: true, zone_id: 1, zone_name: 'Central', delivery_fee: '0.00',
+        delivery_schedule: { enabled: true, slot_selection_enabled: true, options }
+      } },
+      { match: '/client/orders', data: { order_sn: 'SLOT-ORDER' } }
+    ]);
+    page.checkDeliveryRange();
+    expect(page.data.selectedDeliverySlotKey).toBe(options[0].key);
+    page.onDeliverySlotChange({ detail: { value: '1' } });
+    expect(page.data.selectedDeliverySlotKey).toBe(options[1].key);
+    expect(page.data.isMorningDelivery).toBe(true);
+    page.payOrder = jest.fn();
+    page.submitOrder();
+    expect(wx.request.mock.calls.at(-1)[0].data.delivery_slot_key).toBe(options[1].key);
+  });
+
   test('submitOrder validates before posting', () => {
     page.setData({ selectedAddress: null });
     page.submitOrder();

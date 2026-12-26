@@ -84,6 +84,11 @@ Page({
         this.loadOrders();
       }, 300);
     } catch (error) {
+      if (error && error.statusCode === 409 && error.data && error.data.delivery_options) {
+        wx.showToast({ title: '请重新选择送达时段', icon: 'none' });
+        wx.navigateTo({ url: `/pages/order-detail/order-detail?sn=${encodeURIComponent(orderSn)}` });
+        return;
+      }
       const errorMessage = error && error.errMsg ? String(error.errMsg) : '';
       if (errorMessage.includes('cancel')) {
         wx.showToast({

@@ -35,14 +35,21 @@
         <image class="delivery-icon" src="/images/icons/clock.svg" mode="aspectFit" />
         <view class="delivery-text">
           <text class="delivery-label">预计送达</text>
-          <text class="delivery-value" wx:if="{{deliveryZone}}">{{isMorningDelivery ? '早间配送' : deliveryZone.delivery_time}}</text>
+          <text class="delivery-value" wx:if="{{deliveryZone}}">{{deliverySchedule.slot_selection_enabled ? (selectedDeliverySlotLabel || '暂无时段') : (isMorningDelivery ? '早间配送' : deliveryZone.delivery_time)}}</text>
           <text class="delivery-value loading" wx:else>--</text>
         </view>
       </view>
     </view>
+    <view class="delivery-slot-picker" wx:if="{{deliverySchedule.slot_selection_enabled}}">
+      <text class="slot-picker-label">送达时段</text>
+      <picker wx:if="{{deliveryOptions.length}}" range="{{deliveryOptions}}" range-key="label" value="{{selectedDeliverySlotIndex}}" bindchange="onDeliverySlotChange">
+        <view class="slot-picker-value">{{selectedDeliverySlotLabel}}　›</view>
+      </picker>
+      <text wx:else class="slot-picker-empty">暂无可选时段，请稍后再试</text>
+    </view>
     <view class="delivery-schedule-notice" wx:if="{{isMorningDelivery}}">
       <view class="delivery-schedule-title">⚠ 早间配送提醒</view>
-      <view class="delivery-schedule-time">当前付款预计 {{deliverySchedule.promise}}</view>
+      <view class="delivery-schedule-time">当前付款预计 {{selectedDeliverySlotLabel || deliverySchedule.promise}}</view>
       <view class="delivery-schedule-detail">请确认可以在该时段收货。实际安排以付款成功时间为准。</view>
     </view>
     <view class="delivery-fee-row" wx:if="{{deliveryZone}}">
@@ -119,7 +126,7 @@
         <text>商品合计 ¥{{totalPrice}}</text>
       </view>
     </view>
-    <button class="submit-btn" hover-class="btn-primary-hover" bindtap="submitOrder" disabled="{{!selectedAddress || !inRange || !deliveryZone || !minimumMet}}">
+    <button class="submit-btn" hover-class="btn-primary-hover" bindtap="submitOrder" disabled="{{!selectedAddress || !inRange || !deliveryZone || !minimumMet || (deliverySchedule.slot_selection_enabled && !selectedDeliverySlotKey)}}">
       {{!selectedAddress ? '请先选择地址' : (!inRange ? '不在配送范围' : (!minimumMet ? '还差¥' + remainingMinimum + '起送' : '提交订单'))}}
     </button>
   </view>

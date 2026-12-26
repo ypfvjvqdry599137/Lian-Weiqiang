@@ -3,7 +3,7 @@ from decimal import Decimal, ROUND_CEILING
 from decimal import InvalidOperation
 import random
 import string
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import math
 from extensions import db
 from business_time import format_business_time
@@ -11,7 +11,8 @@ from product_features import normalize_text, normalize_processing_options, produ
 from product_images import thumbnail_url
 from promotions import effective_product_price, flash_payload
 from delivery_pricing import delivery_fee_for_order, delivery_rule_payload, parse_amount
-from delivery_schedule import current_schedule, delivery_preview, delivery_promise
+from delivery_schedule import (CHINA_TIMEZONE, current_schedule, delivery_preview,
+                               delivery_promise, delivery_options, slot_label)
 from supplier_helpers import supplier_serves_zone
 from auth import CLIENT_TOKEN_AGE, issue_token, read_token, token_binding
 from sqlalchemy.exc import IntegrityError
@@ -609,12 +610,14 @@ def visible_delivery_promise(order):
         return None
     if order.paid_at:
         return order.delivery_promise
+    if order.delivery_slot_key:
+        return slot_label(order.delivery_slot_key)
     return delivery_promise(current_schedule(), order.zone) if order.zone else None
 
 
 @client_bp.route('/orders', methods=['POST'])
 def create_order():
-    from models import Cart, UserAddress, Product, OrderMaster, OrderItem
+    from models import Cart, UserAddress, Product, OrderMaster, OrderItem, DeliverySchedule
     data = request.get_json()
     if not data:
         return jsonify({'message': '无效请求'}), 400
@@ -680,6 +683,17 @@ def create_order():
             return jsonify({'message': '预览金额格式不正确'}), 400
         if not expected_total.is_finite() or expected_total != final_amount:
             return jsonify({'message': '商品价格已变化，请刷新结算页确认后再下单'}), 409
+
+    schedule = DeliverySchedule.query.filter_by(id=1).with_for_update().first()
+    slot_key = None
+    reserved_until = None
+    if schedule and schedule.is_enabled and schedule.slot_selection_enabled:
+        options = delivery_options(schedule)
+        selected_key = data.get('delivery_slot_key') or (options[0]['key'] if options else None)
+        if not any(option['key'] == selected_key for option in options):
+            return jsonify({'message': '所选配送时段已不可用，请重新选择', 'delivery_options': options}), 409
+        slot_key = selected_key
+        reserved_until = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=15)
     
     # 创建订单
     order_sn = generate_order_sn()
@@ -693,6 +707,8 @@ def create_order():
         total_amount=total_amount,
         delivery_fee=delivery_fee,
         final_amount=final_amount,
+        delivery_slot_key=slot_key,
+        delivery_slot_reserved_until=reserved_until,
         receiver_name=address.receiver_name if address else None,
         receiver_phone=address.receiver_phone if address else None,
         receiver_address=address.full_address if address else None,
@@ -744,6 +760,14 @@ def create_order():
 
     db.session.commit()
 
+    arrangement = delivery_preview(current_schedule(), zone, exclude_order_sn=order_sn)
+    if slot_key:
+        selected = next((item for item in arrangement.get('options', []) if item['key'] == slot_key), None)
+        if selected:
+            arrangement.update(selected_slot_key=slot_key, promise=selected['label'],
+                               is_scheduled_morning=selected['is_scheduled_morning'],
+                               requires_cutoff_notice=selected['requires_cutoff_notice'])
+
     return jsonify({
         'message': '订单创建成功',
         'order_sn': order_sn,
@@ -751,7 +775,8 @@ def create_order():
         'supplier_order_count': supplier_order_count,
         'fulfillment_issue_count': len(fulfillment_issues),
         'fulfillment_issues': fulfillment_issues,
-        'delivery_schedule': delivery_preview(current_schedule(), zone)
+        'delivery_schedule': arrangement,
+        'delivery_slot_key': slot_key,
     }), 201
 
 @client_bp.route('/orders', methods=['GET'])
@@ -841,6 +866,8 @@ def get_order_detail(order_sn):
     status_text = get_order_status_text(display_status)
     station = order.zone.station if order.zone and order.zone.station else None
     issues = [serialize_fulfillment_issue(issue) for issue in (order.fulfillment_issues or [])]
+    schedule = current_schedule() if order.order_status == 10 and order.delivery_slot_key else None
+    can_change_slot = bool(schedule and schedule.is_enabled and schedule.slot_selection_enabled)
 
     return jsonify({
         'order_sn': order.order_sn,
@@ -854,6 +881,10 @@ def get_order_detail(order_sn):
         'delivery_fee': str(order.delivery_fee),
         'final_amount': str(order.final_amount),
         'delivery_promise': visible_delivery_promise(order),
+        'delivery_slot_key': order.delivery_slot_key,
+        'can_change_delivery_slot': can_change_slot,
+        'delivery_options': (delivery_options(schedule, exclude_order_sn=order.order_sn)
+                             if can_change_slot else []),
         'receiver_name': order.receiver_name,
         'receiver_phone': order.receiver_phone,
         'receiver_address': order.receiver_address,
@@ -885,6 +916,27 @@ def hide_order_from_customer(order_sn):
     return jsonify({'message': '订单已从我的订单移除'}), 200
 
 
+@client_bp.route('/orders/<order_sn>/delivery-slot', methods=['PUT'])
+def change_order_delivery_slot(order_sn):
+    from models import DeliverySchedule
+
+    user = current_client_user()
+    order = locked_order(order_sn, user.id)
+    if order.order_status != 10 or not order.delivery_slot_key:
+        return jsonify({'message': '该订单不能修改配送时段'}), 409
+    schedule = DeliverySchedule.query.filter_by(id=1).with_for_update().first()
+    data = request.get_json(silent=True)
+    key = data.get('delivery_slot_key') if isinstance(data, dict) else None
+    options = delivery_options(schedule, exclude_order_sn=order.order_sn)
+    choice = next((item for item in options if item['key'] == key), None)
+    if not choice:
+        return jsonify({'message': '该配送时段已不可用，请重新选择', 'delivery_options': options}), 409
+    order.delivery_slot_key = key
+    order.delivery_slot_reserved_until = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=15)
+    db.session.commit()
+    return jsonify({'delivery_slot_key': key, 'delivery_promise': choice['label']})
+
+
 def build_wechat_order_description(order):
     names = [item.product_name for item in order.items if item.product_name]
     if names:
@@ -902,7 +954,7 @@ def locked_order(order_sn, user_id=None):
 
 
 def mark_order_paid(order, transaction_id=None, success_time=None):
-    from models import Product
+    from models import Product, DeliverySchedule, FulfillmentIssue
 
     if not transaction_id:
         raise ValueError('微信支付交易号缺失')
@@ -925,8 +977,30 @@ def mark_order_paid(order, transaction_id=None, success_time=None):
         else:
             paid_at_utc = datetime.now(timezone.utc)
         order.paid_at = paid_at_utc.replace(tzinfo=None)
-        order.delivery_promise = delivery_promise(current_schedule(), order.zone,
-                                                  order.paid_at.replace(tzinfo=timezone.utc))
+        schedule = DeliverySchedule.query.filter_by(id=1).with_for_update().populate_existing().first()
+        if order.delivery_slot_key:
+            if schedule and schedule.is_enabled and schedule.slot_selection_enabled:
+                options = delivery_options(schedule, paid_at_utc, exclude_order_sn=order.order_sn)
+                chosen = next((option for option in options if option['key'] == order.delivery_slot_key), None)
+                if chosen is None and options:
+                    chosen = options[0]
+                    order.delivery_slot_key = chosen['key']
+                if chosen:
+                    order.delivery_promise = chosen['label']
+                else:
+                    order.delivery_slot_key = None
+                    order.delivery_promise = '配送时段待商家确认'
+                    db.session.add(FulfillmentIssue(
+                        order_sn=order.order_sn, zone_id=order.zone_id,
+                        issue_type='delivery_slot_unavailable',
+                        message='付款成功时原配送时段已失效，且没有其他可用时段，请商家联系用户确认配送安排。',
+                        status=10))
+                    current_app.logger.warning('已付款订单没有可履约配送时段: %s', order.order_sn)
+            else:
+                order.delivery_promise = slot_label(order.delivery_slot_key)
+            order.delivery_slot_reserved_until = None
+        else:
+            order.delivery_promise = delivery_promise(schedule, order.zone, paid_at_utc)
 
     if order.order_status != 10:
         return False
@@ -1018,6 +1092,7 @@ def wechat_login():
 
 @client_bp.route('/orders/<order_sn>/wechat-pay', methods=['POST'])
 def create_wechat_pay(order_sn):
+    from models import DeliverySchedule
     from wechat_pay_support import create_jsapi_prepay, WeChatPayError
 
     user = current_client_user()
@@ -1027,6 +1102,28 @@ def create_wechat_pay(order_sn):
         return jsonify({'message': '只有待付款订单才能拉起微信支付'}), 400
     if not user.openid:
         return jsonify({'message': '请先完成微信登录'}), 400
+
+    schedule = DeliverySchedule.query.filter_by(id=1).with_for_update().first()
+    arrangement = delivery_preview(schedule, order.zone, exclude_order_sn=order.order_sn)
+    if order.delivery_slot_key:
+        if schedule and schedule.is_enabled and schedule.slot_selection_enabled:
+            options = delivery_options(schedule, exclude_order_sn=order.order_sn)
+            selected = next((item for item in options if item['key'] == order.delivery_slot_key), None)
+            if selected is None:
+                return jsonify({'message': '配送时段已失效，请在订单详情重新选择',
+                                'delivery_options': options}), 409
+            now = datetime.now(timezone.utc).astimezone(CHINA_TIMEZONE)
+            arrangement.update(options=options, selected_slot_key=selected['key'],
+                               promise=selected['label'],
+                               is_scheduled_morning=selected['is_scheduled_morning'],
+                               requires_cutoff_notice=(now.strftime('%H:%M') >= schedule.cutoff_time
+                                                       and selected['key'][:10] > now.date().isoformat()))
+            order.delivery_slot_reserved_until = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=30)
+        else:
+            # An admin may disable slots while an older order remains unpaid.
+            # Keep its displayed window for this payment attempt.
+            arrangement.update(selected_slot_key=order.delivery_slot_key,
+                               promise=slot_label(order.delivery_slot_key))
 
     try:
         payment = create_jsapi_prepay(
@@ -1044,7 +1141,7 @@ def create_wechat_pay(order_sn):
         'order_sn': order.order_sn,
         'prepay_id': payment['prepay_id'],
         'payment': payment['payment'],
-        'delivery_schedule': delivery_preview(current_schedule(), order.zone),
+        'delivery_schedule': arrangement,
     })
 
 

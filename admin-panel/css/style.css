@@ -1235,3 +1235,17 @@ h2 {
     margin: 0 6px 0 0;
     vertical-align: middle;
 }
+/* Delivery slot editor */
+#schedule-daytime-slots .schedule-slot-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 8px 0;
+}
+#schedule-daytime-slots .schedule-slot-row input[type="time"] {
+    width: 130px;
+}
+#schedule-daytime-slots .schedule-slot-row input[type="number"] {
+    width: 105px;
+}

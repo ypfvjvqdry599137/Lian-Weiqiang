@@ -1153,7 +1153,8 @@ def delivery_rules_content_settings():
 @admin_bp.route('/delivery-schedule', methods=['GET', 'PUT'])
 def delivery_schedule_settings():
     from models import DeliverySchedule
-    from delivery_schedule import current_schedule, schedule_payload, validate_schedule
+    from delivery_schedule import (current_schedule, daytime_slots, schedule_payload,
+                                   validate_schedule, validate_slot_settings)
 
     schedule = current_schedule()
     if request.method == 'GET':
@@ -1165,6 +1166,15 @@ def delivery_schedule_settings():
     if data['enabled']:
         try:
             values = validate_schedule(data)
+            if 'slot_selection_enabled' in data:
+                values.update(validate_slot_settings(data, values))
+            elif schedule and schedule.slot_selection_enabled:
+                validate_slot_settings({
+                    'slot_selection_enabled': True,
+                    'lead_minutes': schedule.lead_minutes,
+                    'morning_capacity': schedule.morning_capacity,
+                    'daytime_slots': daytime_slots(schedule),
+                }, values)
         except ValueError as exc:
             return jsonify({'message': str(exc)}), 400
     else:

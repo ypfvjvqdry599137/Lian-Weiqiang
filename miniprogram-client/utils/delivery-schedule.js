@@ -1,5 +1,8 @@
 function isMorningDelivery(schedule) {
   if (!schedule || !schedule.enabled) return false;
+  if (typeof schedule.requires_cutoff_notice === 'boolean') {
+    return schedule.requires_cutoff_notice;
+  }
   if (typeof schedule.is_scheduled_morning === 'boolean') {
     return schedule.is_scheduled_morning;
   }

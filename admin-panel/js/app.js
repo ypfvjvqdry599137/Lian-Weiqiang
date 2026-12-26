@@ -1440,10 +1440,35 @@ async function loadDeliverySchedule() {
     document.getElementById('schedule-cutoff').value = schedule.cutoff_time || '18:00';
     document.getElementById('schedule-morning-start').value = schedule.morning_start || '08:00';
     document.getElementById('schedule-morning-end').value = schedule.morning_end || '10:00';
+    document.getElementById('schedule-slot-enabled').checked = Boolean(schedule.slot_selection_enabled);
+    document.getElementById('schedule-lead-minutes').value = schedule.lead_minutes ?? 45;
+    document.getElementById('schedule-morning-capacity').value = schedule.morning_capacity ?? 0;
+    const slots = document.getElementById('schedule-daytime-slots');
+    slots.replaceChildren();
+    (schedule.daytime_slots?.length ? schedule.daytime_slots : [{ start: '10:00', end: '12:00', capacity: 0 }])
+        .forEach(addDeliverySlotRow);
+    updateDeliverySlotFields();
     updateDeliveryScheduleStatus(schedule.enabled
-        ? `已启用：每日 ${schedule.cutoff_time} 截单，次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送。`
+        ? `已启用：每日 ${schedule.cutoff_time} 截单，次日上午 ${schedule.morning_start}–${schedule.morning_end} 配送。${schedule.slot_selection_enabled ? '用户可选择配送时段。' : ''}`
         : '当前未启用。请勾选“启用截单规则”、设置时间并保存，结算页才会显示配送安排。');
 }
+
+function addDeliverySlotRow(slot = {}) {
+    const row = document.createElement('div');
+    row.className = 'schedule-slot-row';
+    row.innerHTML = '<input type="time" class="slot-start" aria-label="时段开始">至<input type="time" class="slot-end" aria-label="时段结束"><input type="number" class="slot-capacity" min="0" max="10000" aria-label="最多接单数" placeholder="接单数"><button type="button" class="btn slot-remove">移除</button>';
+    row.querySelector('.slot-start').value = slot.start || '';
+    row.querySelector('.slot-end').value = slot.end || '';
+    row.querySelector('.slot-capacity').value = slot.capacity ?? 0;
+    row.querySelector('.slot-remove').addEventListener('click', () => row.remove());
+    document.getElementById('schedule-daytime-slots').appendChild(row);
+}
+
+function updateDeliverySlotFields() {
+    document.getElementById('schedule-slot-fields').style.display =
+        document.getElementById('schedule-slot-enabled').checked ? '' : 'none';
+}
+document.getElementById('schedule-slot-enabled').addEventListener('change', updateDeliverySlotFields);
 
 function updateDeliveryScheduleStatus(message, isError = false) {
     const status = document.getElementById('delivery-schedule-status');
@@ -1459,6 +1484,14 @@ document.getElementById('delivery-schedule-form').addEventListener('submit', asy
         cutoff_time: document.getElementById('schedule-cutoff').value,
         morning_start: document.getElementById('schedule-morning-start').value,
         morning_end: document.getElementById('schedule-morning-end').value,
+        slot_selection_enabled: enabled && document.getElementById('schedule-slot-enabled').checked,
+        lead_minutes: Number(document.getElementById('schedule-lead-minutes').value),
+        morning_capacity: Number(document.getElementById('schedule-morning-capacity').value),
+        daytime_slots: [...document.querySelectorAll('#schedule-daytime-slots .schedule-slot-row')].map(row => ({
+            start: row.querySelector('.slot-start').value,
+            end: row.querySelector('.slot-end').value,
+            capacity: Number(row.querySelector('.slot-capacity').value)
+        }))
     };
     if (enabled) {
         if (!data.cutoff_time || !data.morning_start || !data.morning_end) {
@@ -1469,6 +1502,10 @@ document.getElementById('delivery-schedule-form').addEventListener('submit', asy
             updateDeliveryScheduleStatus('配送结束须晚于开始且不晚于 12:00；截单时间须晚于配送结束时间。', true);
             return;
         }
+    }
+    if (data.slot_selection_enabled && !data.daytime_slots.length) {
+        updateDeliveryScheduleStatus('请至少添加一个白天配送时段。', true);
+        return;
     }
     updateDeliveryScheduleStatus('正在保存…');
     const result = await fetchData('/admin/delivery-schedule', 'PUT', data);
