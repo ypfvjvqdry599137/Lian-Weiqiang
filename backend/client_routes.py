@@ -602,6 +602,16 @@ def can_user_hide_order(order):
     return status == 70 or (status in (50, 60) and not has_refund_hold(order))
 
 
+def visible_delivery_promise(order):
+    from status_utils import display_order_status, has_refund_hold
+
+    if display_order_status(order) in (60, 70) or has_refund_hold(order):
+        return None
+    if order.paid_at:
+        return order.delivery_promise
+    return delivery_promise(current_schedule(), order.zone) if order.zone else None
+
+
 @client_bp.route('/orders', methods=['POST'])
 def create_order():
     from models import Cart, UserAddress, Product, OrderMaster, OrderItem
@@ -789,7 +799,7 @@ def get_orders():
             'total_amount': str(order.total_amount),
             'delivery_fee': str(order.delivery_fee),
             'final_amount': str(order.final_amount),
-            'delivery_promise': order.delivery_promise if order.paid_at else delivery_promise(current_schedule(), order.zone) if order.zone else None,
+            'delivery_promise': visible_delivery_promise(order),
             'receiver_address': order.receiver_address,
             'zone_id': order.zone_id,
             'zone_name': order.zone.zone_name if order.zone else None,
@@ -843,7 +853,7 @@ def get_order_detail(order_sn):
         'total_amount': str(order.total_amount),
         'delivery_fee': str(order.delivery_fee),
         'final_amount': str(order.final_amount),
-        'delivery_promise': order.delivery_promise if order.paid_at else delivery_promise(current_schedule(), order.zone) if order.zone else None,
+        'delivery_promise': visible_delivery_promise(order),
         'receiver_name': order.receiver_name,
         'receiver_phone': order.receiver_phone,
         'receiver_address': order.receiver_address,

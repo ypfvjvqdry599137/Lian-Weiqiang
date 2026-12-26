@@ -127,6 +127,41 @@ class DeliveryScheduleTest(unittest.TestCase):
         self.assertEqual(arrangement['cutoff_time'], '18:00')
         self.assertTrue(arrangement['promise'])
 
+    def test_closed_or_refunding_order_has_no_customer_delivery_promise(self):
+        schedule = DeliverySchedule(id=1, is_enabled=True, cutoff_time='18:00',
+                                    morning_start='08:00', morning_end='10:00')
+        user = User(openid='closed-schedule-user')
+        db.session.add_all((schedule, user))
+        db.session.flush()
+        db.session.add(ClientIdentity(openid=user.openid, user_id=user.id))
+        order = OrderMaster(order_sn='CLOSED-SCHEDULE', user_id=user.id,
+                            zone_id=self.zone.id, order_status=10)
+        db.session.add(order)
+        db.session.commit()
+        headers = {'Authorization': f'Bearer {issue_token("client", user.id, user.openid)}'}
+
+        def promises():
+            listed = self.client.get('/client/orders', headers=headers).get_json()['orders'][0]
+            detail = self.client.get('/client/orders/CLOSED-SCHEDULE', headers=headers).get_json()
+            return listed['delivery_promise'], detail['delivery_promise']
+
+        self.assertTrue(all(promises()))
+        order.order_status = 60
+        db.session.commit()
+        self.assertEqual(promises(), (None, None))
+        order.order_status = 20
+        order.paid_at = datetime(2026, 12, 25, 10, 0)
+        order.delivery_promise = '2026-12-26 08:00–10:00 配送'
+        db.session.commit()
+        self.assertEqual(promises(), (order.delivery_promise, order.delivery_promise))
+        order.refund_status = 10
+        db.session.commit()
+        self.assertEqual(promises(), (None, None))
+        order.refund_status = 30
+        db.session.commit()
+        self.assertEqual(promises(), (None, None))
+        self.assertEqual(order.delivery_promise, '2026-12-26 08:00–10:00 配送')
+
     def test_invalid_times(self):
         for values in (
             {'cutoff_time': '18:00', 'morning_start': '10:00', 'morning_end': '08:00'},
