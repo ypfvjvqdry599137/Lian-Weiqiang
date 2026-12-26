@@ -39,6 +39,10 @@ Page({
     wx.navigateTo({ url: '/pages/delivery-rules/delivery-rules' });
   },
 
+  goToCustomerService() {
+    wx.navigateTo({ url: '/pages/customer-service/customer-service' });
+  },
+
   goToPrivacy() {
     wx.navigateTo({ url: '/pages/privacy/privacy' });
   },

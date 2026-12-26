@@ -1,0 +1,99 @@
+.service-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24rpx;
+  background: #f5f6f8;
+}
+
+.service-card {
+  padding: 34rpx;
+  margin-bottom: 20rpx;
+  border-radius: 20rpx;
+  background: #fff;
+}
+
+.service-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #202923;
+}
+
+.service-intro,
+.service-hours,
+.order-hint {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #718078;
+}
+
+.phone-label,
+.order-label {
+  margin-top: 34rpx;
+  font-size: 26rpx;
+  color: #4e5d53;
+}
+
+.phone-number {
+  margin: 12rpx 0 28rpx;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #2c9243;
+}
+
+.phone-button,
+.wechat-button {
+  margin: 20rpx 0 0;
+  border-radius: 48rpx;
+  font-size: 30rpx;
+}
+
+.phone-button {
+  background: #43ab52;
+  color: #fff;
+}
+
+.wechat-button {
+  background: #eff8f0;
+  color: #2d8640;
+}
+
+.phone-button::after,
+.wechat-button::after,
+.copy-button::after {
+  border: none;
+}
+
+.service-state {
+  margin-top: 24rpx;
+  color: #79857d;
+  font-size: 27rpx;
+}
+
+.service-retry {
+  color: #2d9145;
+}
+
+.order-label {
+  margin-top: 0;
+}
+
+.order-number {
+  margin-top: 12rpx;
+  word-break: break-all;
+  font-size: 28rpx;
+  color: #26382c;
+}
+
+.copy-button {
+  margin: 20rpx 0 0;
+  font-size: 26rpx;
+  color: #2d8640;
+  background: #eff8f0;
+}
+
+.secondary-title {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #253629;
+}

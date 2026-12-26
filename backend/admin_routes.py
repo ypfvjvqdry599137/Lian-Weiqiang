@@ -2009,6 +2009,31 @@ def home_content_settings():
     db.session.commit()
     return jsonify({**home_content_payload(row), 'announcement_text': row.announcement or ''}), 200
 
+
+@admin_bp.route('/customer-service', methods=['GET', 'PUT'])
+def customer_service_settings():
+    from customer_service import get_settings, settings_payload, validate_settings
+    from models import CustomerServiceSettings
+
+    row = get_settings()
+    if request.method == 'GET':
+        return jsonify(settings_payload(row)), 200
+
+    try:
+        phone, service_hours, wechat_enabled = validate_settings(request.get_json(silent=True))
+    except ValueError as exc:
+        return jsonify({'message': str(exc)}), 400
+
+    if row is None:
+        row = CustomerServiceSettings(id=1)
+        db.session.add(row)
+    row.phone = phone
+    row.service_hours = service_hours
+    row.wechat_enabled = wechat_enabled
+    db.session.commit()
+    return jsonify(settings_payload(row)), 200
+
+
 @admin_bp.route('/categories', methods=['POST'])
 def create_category():
     from models import Category

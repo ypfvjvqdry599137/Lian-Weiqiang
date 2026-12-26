@@ -1,0 +1,29 @@
+<view class="service-page">
+  <view class="service-card">
+    <view class="service-title">需要帮助？</view>
+    <view class="service-intro">订单、配送或退款问题，可以联系鲜配居售后。</view>
+    <view wx:if="{{loading}}" class="service-state">正在读取联系方式...</view>
+    <view wx:elif="{{loadFailed}}" class="service-state service-retry" bindtap="loadSettings">读取失败，点击重试</view>
+    <block wx:else>
+      <view class="phone-label">客服电话</view>
+      <view wx:if="{{phone}}" class="phone-number">{{phone}}</view>
+      <button wx:if="{{phone}}" class="phone-button" bindtap="callPhone">拨打客服电话</button>
+      <view wx:else class="service-state">商家暂未设置客服电话</view>
+      <view wx:if="{{serviceHours}}" class="service-hours">服务时间：{{serviceHours}}</view>
+    </block>
+  </view>
+
+  <view wx:if="{{orderSn}}" class="service-card order-card">
+    <view class="order-label">当前订单号</view>
+    <view class="order-number">{{orderSn}}</view>
+    <button class="copy-button" bindtap="copyOrderSn">复制订单号</button>
+    <view class="order-hint">联系售后时提供订单号，方便查询。</view>
+  </view>
+
+  <view wx:if="{{!loading && !loadFailed && wechatEnabled}}" class="service-card secondary-card">
+    <view class="secondary-title">微信客服</view>
+    <view class="service-intro">需要发送文字或图片时，可通过微信客服沟通。</view>
+    <button class="wechat-button" open-type="contact">联系微信客服</button>
+    <view wx:if="{{orderSn}}" class="order-hint">请将上方订单号发给客服。</view>
+  </view>
+</view>

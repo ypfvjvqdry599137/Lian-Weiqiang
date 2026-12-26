@@ -533,6 +533,9 @@ async function renderPage() {
         case 'home-content':
             await loadHomeContentSettings();
             break;
+        case 'customer-service':
+            await loadCustomerServiceSettings();
+            break;
         case 'delivery-zones':
             await loadDeliveryZones();
             break;
@@ -1190,6 +1193,31 @@ async function batchUpdateProductCategory() {
 }
 
 // ==================== 首页内容 ====================
+
+async function loadCustomerServiceSettings() {
+    const status = document.getElementById('customer-service-status');
+    status.textContent = '';
+    const content = await fetchData('/admin/customer-service');
+    if (!content) {
+        status.textContent = window.lastFetchError || '读取售后联系方式失败';
+        return;
+    }
+    document.getElementById('customer-service-phone').value = content.phone || '';
+    document.getElementById('customer-service-hours').value = content.service_hours || '';
+    document.getElementById('customer-service-wechat-enabled').checked = !!content.wechat_enabled;
+}
+
+document.getElementById('customer-service-form').addEventListener('submit', async function(event) {
+    event.preventDefault();
+    const status = document.getElementById('customer-service-status');
+    status.textContent = '正在保存...';
+    const result = await fetchData('/admin/customer-service', 'PUT', {
+        phone: document.getElementById('customer-service-phone').value.trim(),
+        service_hours: document.getElementById('customer-service-hours').value.trim(),
+        wechat_enabled: document.getElementById('customer-service-wechat-enabled').checked
+    });
+    status.textContent = result ? '已保存，小程序重新进入售后页后生效' : (window.lastFetchError || '保存失败');
+});
 
 function updateContentImagePreview(inputId, previewId) {
     const value = document.getElementById(inputId).value.trim();

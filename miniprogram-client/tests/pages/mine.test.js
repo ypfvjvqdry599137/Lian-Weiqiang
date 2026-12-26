@@ -23,11 +23,16 @@ describe('我的页面', () => {
     expect(wx.navigateTo).toHaveBeenNthCalledWith(2, { url: '/pages/delivery-rules/delivery-rules' });
   });
 
-  test('隐私入口打开说明页，移除客服和桌面快捷入口', () => {
+  test('隐私入口打开说明页，未保留旧版客服和桌面快捷入口', () => {
     const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/mine/mine.wxml'), 'utf8');
     expect(wxml).not.toContain('联系客服');
     expect(wxml).not.toContain('快捷打开小程序');
     page.goToPrivacy();
     expect(wx.navigateTo).toHaveBeenCalledWith({ url: '/pages/privacy/privacy' });
+  });
+
+  test('售后联系入口打开客服电话与微信客服页面', () => {
+    page.goToCustomerService();
+    expect(wx.navigateTo).toHaveBeenCalledWith({ url: '/pages/customer-service/customer-service' });
   });
 });

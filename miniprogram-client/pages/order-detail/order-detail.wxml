@@ -94,6 +94,14 @@
     </view>
   </view>
 
+  <view class="card support-card" bindtap="goToCustomerService">
+    <view>
+      <view class="card-title">售后联系</view>
+      <view class="support-subtitle">订单有问题？查看售后联系方式</view>
+    </view>
+    <text class="support-arrow">›</text>
+  </view>
+
   <view class="detail-actions" wx:if="{{order.can_pay || order.can_cancel || order.can_hide}}">
     <button wx:if="{{order.can_pay}}" class="continue-pay-btn" bindtap="continuePay" disabled="{{slotNeedsSelection}}">继续支付</button>
     <button wx:if="{{order.can_cancel}}" class="cancel-order-btn" bindtap="cancelOrder">取消订单</button>

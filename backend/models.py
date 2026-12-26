@@ -358,6 +358,16 @@ class HomeContent(db.Model):
     announcement_enabled = db.Column(db.Boolean, nullable=False, default=True)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+
+class CustomerServiceSettings(db.Model):
+    __tablename__ = 'customer_service_settings'
+    id = db.Column(db.Integer, primary_key=True)
+    phone = db.Column(db.String(32), nullable=False, default='')
+    service_hours = db.Column(db.String(100), nullable=False, default='')
+    wechat_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ============================================
 # 商品模型
 # ============================================

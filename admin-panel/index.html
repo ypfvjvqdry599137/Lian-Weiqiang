@@ -19,6 +19,7 @@
             <ul class="menu">
                 <li class="menu-item" data-page="dashboard">首页概览</li>
                 <li class="menu-item" data-page="home-content">首页内容</li>
+                <li class="menu-item" data-page="customer-service">售后联系</li>
                 <li class="menu-item" data-page="categories">分类管理</li>
                 <li class="menu-item" data-page="delivery-zones">配送区域</li>
                 <li class="menu-item" data-page="stations">配送站管理</li>
@@ -82,6 +83,31 @@
                             <label for="home-announcement-enabled">显示公告</label>
                         </div>
                         <button type="submit" class="btn btn-primary">保存首页内容</button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="page-customer-service" class="page">
+                <div class="page-header"><h2>售后联系方式</h2></div>
+                <form id="customer-service-form" class="data-card">
+                    <div class="data-card-content">
+                        <p>客服电话是小程序的主要售后入口；微信客服作为补充。修改并保存后，小程序重新打开售后页即可读取新设置。</p>
+                        <div class="form-group">
+                            <label for="customer-service-phone">客服电话</label>
+                            <input id="customer-service-phone" type="tel" maxlength="32" autocomplete="off" placeholder="测试示例：400-000-0000（发布前换成真实号码）">
+                            <small>当前留空时，小程序不会显示拨号按钮。请在对用户开放前填写可接通的号码。</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="customer-service-hours">服务时间</label>
+                            <input id="customer-service-hours" type="text" maxlength="100" placeholder="例如：每天 08:00–20:00">
+                        </div>
+                        <div class="form-group checkbox">
+                            <input id="customer-service-wechat-enabled" type="checkbox">
+                            <label for="customer-service-wechat-enabled">显示微信客服入口</label>
+                        </div>
+                        <small>启用前，请确认已在微信公众平台配置小程序客服消息接待人员。</small>
+                        <p id="customer-service-status" role="status" aria-live="polite"></p>
+                        <button type="submit" class="btn btn-primary">保存售后联系方式</button>
                     </div>
                 </form>
             </div>
@@ -878,6 +904,6 @@
             </div>
         </div>
     </div>
-    <script src="/admin-panel/js/app.js?v=refund-simple-1"></script>
+    <script src="/admin-panel/js/app.js?v=customer-service-1"></script>
 </body>
 </html>

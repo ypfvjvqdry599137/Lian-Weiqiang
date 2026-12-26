@@ -168,6 +168,12 @@ Page({
     });
   },
 
+  goToCustomerService() {
+    const orderSn = this.data.order && this.data.order.order_sn;
+    const suffix = orderSn ? `?sn=${encodeURIComponent(orderSn)}` : '';
+    wx.navigateTo({ url: `/pages/customer-service/customer-service${suffix}` });
+  },
+
   goBack() {
     wx.navigateBack();
   }

@@ -60,6 +60,8 @@ const wx = {
   openPrivacyContract: jest.fn(),
   requirePrivacyAuthorize: jest.fn(),
   requestPayment: jest.fn(),
+  makePhoneCall: jest.fn(),
+  setClipboardData: jest.fn(),
   login: jest.fn()
 };
 

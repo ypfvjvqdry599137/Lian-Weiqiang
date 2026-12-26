@@ -69,6 +69,14 @@ describe('Order detail page', () => {
     expect(wx.showToast).toHaveBeenCalledWith({ title: '请先重新选择送达时段', icon: 'none' });
   });
 
+  test('售后入口携带当前订单号', () => {
+    page.setData({ order: { order_sn: 'ORD202612250001' } });
+    page.goToCustomerService();
+    expect(wx.navigateTo).toHaveBeenCalledWith({
+      url: '/pages/customer-service/customer-service?sn=ORD202612250001'
+    });
+  });
+
   test('can apply the first available slot when the old slot expired', () => {
     const choice = { key: '2026-11-18|08:00|10:00', label: '次日上午配送' };
     app.request = jest.fn(({ success }) => success({ data: {} }));

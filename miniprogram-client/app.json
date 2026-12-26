@@ -4,6 +4,7 @@
     "pages/category/category",
     "pages/cart/cart",
     "pages/mine/mine",
+    "pages/customer-service/customer-service",
     "pages/privacy/privacy",
     "pages/address/address",
     "pages/delivery-rules/delivery-rules",

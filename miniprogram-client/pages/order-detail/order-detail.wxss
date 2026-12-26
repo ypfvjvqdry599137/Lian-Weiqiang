@@ -260,3 +260,19 @@
   color: #267d3d;
   font-size: 25rpx;
 }
+
+.support-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.support-subtitle {
+  font-size: 24rpx;
+  color: #7b8580;
+}
+
+.support-arrow {
+  font-size: 38rpx;
+  color: #a8b4ac;
+}

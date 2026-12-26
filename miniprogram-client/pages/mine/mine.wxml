@@ -27,6 +27,9 @@
     <view class="mine-row" bindtap="goToDeliveryRules" hover-class="mine-row-hover">
       <text>配送与运费规则</text><text class="row-arrow">›</text>
     </view>
+    <view class="mine-row" bindtap="goToCustomerService" hover-class="mine-row-hover">
+      <text>售后联系</text><text class="row-arrow">›</text>
+    </view>
   </view>
 
   <view class="mine-card link-card">
