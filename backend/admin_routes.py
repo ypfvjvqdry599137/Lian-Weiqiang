@@ -1924,7 +1924,7 @@ def update_order_status(order_sn):
 
 @admin_bp.route('/orders/<order_sn>', methods=['DELETE'])
 def delete_order(order_sn):
-    from models import OrderMaster
+    from models import OrderCustomerHidden, OrderMaster
     """删除订单，并同步清理供应商备货单和区域配送订单数据"""
     order = OrderMaster.query.get_or_404(order_sn)
     if order.order_status != 60 or order.transaction_id or order.paid_at or order.refund_status or order.manual_refunds:
@@ -1943,6 +1943,10 @@ def delete_order(order_sn):
 
         for item in list(order.items):
             db.session.delete(item)
+
+        hidden = db.session.get(OrderCustomerHidden, order_sn)
+        if hidden is not None:
+            db.session.delete(hidden)
 
         db.session.delete(order)
         db.session.commit()

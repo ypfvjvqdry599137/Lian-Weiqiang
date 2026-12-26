@@ -21,7 +21,7 @@ from client_routes import client_bp
 from extensions import db
 from fulfillment_admin_routes import fulfillment_admin_bp
 from merchant_routes import get_merchant_key, merchant_bp
-from models import Cart, Category, ClientIdentity, DeliveryZone, ManualRefund, OrderItem, OrderMaster, Product, Supplier, SupplierOrder, User, UserAddress
+from models import Cart, Category, ClientIdentity, DeliveryZone, ManualRefund, OrderCustomerHidden, OrderItem, OrderMaster, Product, Supplier, SupplierOrder, User, UserAddress
 from supplier_routes import supplier_bp
 from wechat_pay_support import WeChatPayError
 
@@ -93,6 +93,52 @@ class AuthIsolationTestCase(unittest.TestCase):
         self.assertEqual(self.client.get('/client/addresses', headers=self.b).get_json()['addresses'], [])
         self.assertEqual(len(self.client.get('/client/orders', headers=self.a).get_json()['orders']), 1)
         self.assertEqual(self.client.get('/client/orders', headers=self.b).get_json()['orders'], [])
+
+    def test_customer_can_hide_only_own_finished_order_without_deleting_refund_record(self):
+        path = f'/client/orders/{self.order.order_sn}'
+        self.assertEqual(self.client.delete(path).status_code, 401)
+        self.assertEqual(self.client.delete(path, headers=self.b).status_code, 404)
+        self.assertEqual(self.client.delete(path, headers=self.a).status_code, 409)
+
+        self.order.order_status = 20
+        self.order.refund_status = 10
+        db.session.commit()
+        self.assertFalse(self.client.get(path, headers=self.a).get_json()['can_hide'])
+        self.assertEqual(self.client.delete(path, headers=self.a).status_code, 409)
+
+        self.order.refund_status = 30
+        self.order.transaction_id = 'wechat-transaction-id'
+        refund = ManualRefund(order_sn=self.order.order_sn, out_refund_no='AR_TEST_HIDE',
+                              transaction_id=self.order.transaction_id, order_total_fen=1600,
+                              refund_fen=1600, status='SUCCESS')
+        db.session.add(refund)
+        db.session.commit()
+        self.assertTrue(self.client.get(path, headers=self.a).get_json()['can_hide'])
+        self.assertEqual(self.client.delete(path, headers=self.a).status_code, 200)
+        self.assertEqual(self.client.delete(path, headers=self.a).status_code, 200)
+        self.assertEqual(self.client.get('/client/orders', headers=self.a).get_json()['orders'], [])
+        self.assertEqual(self.client.get('/client/orders?status=70', headers=self.a).get_json()['orders'], [])
+        self.assertEqual(self.client.get(path, headers=self.a).status_code, 404)
+        self.assertIsNotNone(db.session.get(OrderMaster, self.order.order_sn))
+        self.assertIsNotNone(db.session.get(OrderCustomerHidden, self.order.order_sn))
+        self.assertEqual(ManualRefund.query.filter_by(order_sn=self.order.order_sn).count(), 1)
+        admin_token = issue_token('admin', 1, self.app.config['ADMIN_PASSWORD_HASH'])
+        admin = {'Authorization': f'Bearer {admin_token}'}
+        self.assertEqual(len(self.client.get('/admin/orders?status=70', headers=admin).get_json()['orders']), 1)
+
+    def test_customer_can_hide_canceled_and_completed_but_not_delivery_order(self):
+        path = f'/client/orders/{self.order.order_sn}'
+        self.order.order_status = 30
+        db.session.commit()
+        self.assertEqual(self.client.delete(path, headers=self.a).status_code, 409)
+        for status in (50, 60):
+            with self.subTest(status=status):
+                self.order.order_status = status
+                db.session.commit()
+                self.assertTrue(self.client.get(path, headers=self.a).get_json()['can_hide'])
+                self.assertEqual(self.client.delete(path, headers=self.a).status_code, 200)
+                db.session.delete(db.session.get(OrderCustomerHidden, self.order.order_sn))
+                db.session.commit()
 
     def test_admin_can_edit_public_delivery_rules_intro(self):
         path = '/admin/delivery-rules-content'
@@ -415,8 +461,10 @@ class AuthIsolationTestCase(unittest.TestCase):
 
         orders = self.client.get('/admin/orders', headers=headers).get_json()['orders']
         self.assertTrue(orders[0]['can_delete'])
+        self.assertEqual(self.client.delete(f'/client/orders/{self.order.order_sn}', headers=self.a).status_code, 200)
         self.assertEqual(self.client.delete(f'/admin/orders/{self.order.order_sn}', headers=headers).status_code, 200)
         self.assertIsNone(db.session.get(OrderMaster, self.order.order_sn))
+        self.assertIsNone(db.session.get(OrderCustomerHidden, self.order.order_sn))
 
     def _manual_refund_payload(self, out_refund_no='REFUND_ORDER_A', status='PROCESSING'):
         return {

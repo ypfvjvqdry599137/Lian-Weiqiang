@@ -129,6 +129,31 @@ Page({
     });
   },
 
+  hideOrder(e) {
+    const orderSn = e.currentTarget.dataset.sn;
+    if (!orderSn) return;
+    wx.showModal({
+      title: '删除订单',
+      content: '删除后，此订单将不再显示在你的订单列表中；支付和退款记录仍会保留用于对账。确定删除吗？',
+      confirmText: '删除',
+      confirmColor: '#e64340',
+      success: (modalRes) => {
+        if (!modalRes.confirm) return;
+        wx.showLoading({ title: '删除中...' });
+        app.request({
+          url: `/client/orders/${encodeURIComponent(orderSn)}`,
+          method: 'DELETE',
+          success: () => {
+            wx.hideLoading();
+            wx.showToast({ title: '已从我的订单移除', icon: 'none' });
+            this.loadOrders();
+          },
+          fail: () => wx.hideLoading()
+        });
+      }
+    });
+  },
+
   goToIndex() {
     wx.redirectTo({
       url: '/pages/index/index'

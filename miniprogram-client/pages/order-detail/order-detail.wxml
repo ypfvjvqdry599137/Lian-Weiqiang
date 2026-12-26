@@ -86,9 +86,10 @@
     </view>
   </view>
 
-  <view class="detail-actions" wx:if="{{order.can_pay || order.can_cancel}}">
+  <view class="detail-actions" wx:if="{{order.can_pay || order.can_cancel || order.can_hide}}">
     <button wx:if="{{order.can_pay}}" class="continue-pay-btn" bindtap="continuePay">继续支付</button>
     <button wx:if="{{order.can_cancel}}" class="cancel-order-btn" bindtap="cancelOrder">取消订单</button>
+    <button wx:if="{{order.can_hide}}" class="hide-order-btn" bindtap="hideOrder">删除订单</button>
   </view>
 </view>
 

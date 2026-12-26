@@ -595,6 +595,13 @@ def can_user_cancel_order(order):
     return all(supplier_order.status == 10 for supplier_order in order.supplier_orders)
 
 
+def can_user_hide_order(order):
+    from status_utils import display_order_status, has_refund_hold
+
+    status = display_order_status(order)
+    return status == 70 or (status in (50, 60) and not has_refund_hold(order))
+
+
 @client_bp.route('/orders', methods=['POST'])
 def create_order():
     from models import Cart, UserAddress, Product, OrderMaster, OrderItem
@@ -739,12 +746,13 @@ def create_order():
 
 @client_bp.route('/orders', methods=['GET'])
 def get_orders():
-    from models import OrderMaster
+    from models import OrderCustomerHidden, OrderMaster
     from status_utils import display_order_status, get_order_status_text, manual_refund_status_text
     user = current_client_user()
     status = request.args.get('status')
 
-    query = OrderMaster.query.filter_by(user_id=user.id)
+    query = (OrderMaster.query.outerjoin(OrderCustomerHidden, OrderCustomerHidden.order_sn == OrderMaster.order_sn)
+             .filter(OrderMaster.user_id == user.id, OrderCustomerHidden.order_sn.is_(None)))
     requested_status = int(status) if status and status.isdigit() else None
 
     orders = query.order_by(OrderMaster.created_at.desc()).all()
@@ -776,6 +784,7 @@ def get_orders():
             'status_text': status_text,
             'manual_refund_status_text': manual_refund_status_text(order),
             'can_cancel': can_user_cancel_order(order),
+            'can_hide': can_user_hide_order(order),
             'can_pay': order.order_status == 10,
             'total_amount': str(order.total_amount),
             'delivery_fee': str(order.delivery_fee),
@@ -797,12 +806,14 @@ def get_orders():
 
 @client_bp.route('/orders/<order_sn>', methods=['GET'])
 def get_order_detail(order_sn):
-    from models import OrderMaster
+    from models import OrderCustomerHidden, OrderMaster
     from fulfillment import serialize_fulfillment_issue
     from status_utils import display_order_status, get_order_status_text, manual_refund_status_text
 
     user = current_client_user()
     order = OrderMaster.query.filter_by(order_sn=order_sn, user_id=user.id).first_or_404()
+    if db.session.get(OrderCustomerHidden, order_sn) is not None:
+        return jsonify({'message': '该订单已从我的订单移除'}), 404
 
     items = []
     for item in order.items:
@@ -827,6 +838,7 @@ def get_order_detail(order_sn):
         'status_text': status_text,
         'manual_refund_status_text': manual_refund_status_text(order),
         'can_cancel': can_user_cancel_order(order),
+        'can_hide': can_user_hide_order(order),
         'can_pay': order.order_status == 10,
         'total_amount': str(order.total_amount),
         'delivery_fee': str(order.delivery_fee),
@@ -847,6 +859,22 @@ def get_order_detail(order_sn):
         'items': items,
         'created_at': format_business_time(order.created_at)
     })
+
+
+@client_bp.route('/orders/<order_sn>', methods=['DELETE'])
+def hide_order_from_customer(order_sn):
+    from models import OrderCustomerHidden, OrderMaster
+
+    user = current_client_user()
+    order = OrderMaster.query.filter_by(order_sn=order_sn, user_id=user.id).first_or_404()
+    if not can_user_hide_order(order):
+        return jsonify({'message': '只有已完成、已取消或已退款的订单可以移除'}), 409
+    if db.session.get(OrderCustomerHidden, order_sn) is None:
+        db.session.add(OrderCustomerHidden(order_sn=order_sn))
+        db.session.commit()
+    return jsonify({'message': '订单已从我的订单移除'}), 200
+
+
 def build_wechat_order_description(order):
     names = [item.product_name for item in order.items if item.product_name]
     if names:

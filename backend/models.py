@@ -482,6 +482,13 @@ class OrderMaster(db.Model):
         return f'<OrderMaster {self.order_sn}>'
 
 
+class OrderCustomerHidden(db.Model):
+    __tablename__ = 'order_customer_hidden'
+
+    order_sn = db.Column(db.String(32), db.ForeignKey('order_master.order_sn'), primary_key=True)
+    hidden_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+
 class OrderPrintJob(db.Model):
     __tablename__ = 'order_print_job'
 

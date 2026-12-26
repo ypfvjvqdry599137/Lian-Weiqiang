@@ -152,7 +152,8 @@
 }
 
 .cancel-btn,
-.pay-btn {
+.pay-btn,
+.hide-btn {
   width: 170rpx;
   height: 60rpx;
   line-height: 60rpx;
@@ -168,6 +169,12 @@
   color: #e64340;
 }
 
+.hide-btn {
+  border: 1rpx solid #ddd;
+  background: #fff;
+  color: #666;
+}
+
 .pay-btn {
   border: none;
   background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
@@ -175,7 +182,8 @@
 }
 
 .cancel-btn::after,
-.pay-btn::after {
+.pay-btn::after,
+.hide-btn::after {
   border: none;
 }
 

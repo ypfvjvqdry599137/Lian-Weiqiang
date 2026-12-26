@@ -215,7 +215,8 @@
 }
 
 .cancel-order-btn,
-.continue-pay-btn {
+.continue-pay-btn,
+.hide-order-btn {
   flex: 1;
   height: 82rpx;
   line-height: 82rpx;
@@ -229,6 +230,12 @@
   color: #e64340;
 }
 
+.hide-order-btn {
+  border: 1rpx solid #ddd;
+  background: #fff;
+  color: #666;
+}
+
 .continue-pay-btn {
   border: none;
   background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
@@ -236,7 +243,8 @@
 }
 
 .cancel-order-btn::after,
-.continue-pay-btn::after {
+.continue-pay-btn::after,
+.hide-order-btn::after {
   border: none;
 }
 
